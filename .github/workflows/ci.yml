@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # The gno commit Gnoframe was checked against.
+  GNO_COMMIT: b7190c08ceaa1c055993174bc11a5de78495bf35
+
+jobs:
+  go:
+    name: Go tests and conformance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: The Go copy matches the .gno files
+        run: go run ./tools/gnosync -check
+      - name: The Gno copy of the fixtures is current
+        run: go run ./tools/fixturegen -check
+      - run: go vet ./...
+      - run: go test ./...
+      - name: Conformance (every case must pass)
+        run: go run ./cmd/conformance -strict
+
+  gno:
+    name: Gno tests in the Gno VM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Build gno
+        run: |
+          git clone --filter=blob:none https://github.com/gnolang/gno "$RUNNER_TEMP/gno"
+          git -C "$RUNNER_TEMP/gno" checkout "$GNO_COMMIT"
+          (cd "$RUNNER_TEMP/gno" && go build -o "$RUNNER_TEMP/bin/gno" ./gnovm/cmd/gno)
+          echo "GNOROOT=$RUNNER_TEMP/gno" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: gno test
+        working-directory: gno
+        run: gno test ./p/gnoframe/openui ./p/gnoframe/gnomd ./p/gnoframe/conformance ./r/gnoframe/frame

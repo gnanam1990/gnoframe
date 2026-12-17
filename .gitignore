@@ -1,0 +1,11 @@
+# Build output
+/bin/
+*.exe
+*.test
+*.out
+
+# Editors and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
