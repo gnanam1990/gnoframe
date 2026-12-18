@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-U&#43;GhWdSN5AetqSQwtZGfpMhXrKKAJBb8/ROojjpMsMU='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Gnoframe playground: OpenUI Lang streamed into a gno.land realm, chunk by chunk, beside the exact gno.land Markdown its Render returns.">
+<title>Gnoframe playground · OpenUI Lang to gno.land Markdown</title>
+<style>/* Realm ledger: stone-grey page (60%), charcoal ink (30%), gno green
+   accent (10%: primary button, focus ring, live dot, landed marker).
+   Every colour is a token in the two blocks below; components use only
+   var(--...). page_test.go checks the contrast of the text pairs. */
+:root {
+  --stone: #e5e2dc;
+  --surface: #efede8;
+  --surface-2: #dad6ce;
+  --line: #bfb9ae;
+  --text: #1d201f;
+  --muted: #545955;
+  --ink: #1d201f;
+  --ink-2: #262a28;
+  --on-ink: #ebe8e2;
+  --on-ink-muted: #b4b8b3;
+  --ink-line: #3d4240;
+  --accent: #17774c;
+  --accent-ink: #ffffff;
+  --accent-on-ink: #4fc48c;
+  --mark-bg: #24392f;
+  --limited: #7a4e00;
+  --limited-bg: #f1e3c4;
+  --code-bg: #e0ddd6;
+  --alert-note: #3b5f86;
+  --alert-tip: #2f6b4f;
+  --alert-warn: #8a5a00;
+  --alert-caution: #9b2c2c;
+
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-control: 8px; --radius-card: 12px;
+  --fast: 120ms; --medium: 180ms;
+  --target: 44px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --stone: #161817;
+    --surface: #1e2120;
+    --surface-2: #2a2e2c;
+    --line: #3b403d;
+    --text: #e6e3dc;
+    --muted: #a6aaa5;
+    --ink: #0e100f;
+    --ink-2: #121413;
+    --on-ink: #e6e3dc;
+    --on-ink-muted: #a6aaa5;
+    --ink-line: #2f3331;
+    --accent: #4fc48c;
+    --accent-ink: #08170f;
+    --accent-on-ink: #4fc48c;
+    --mark-bg: #1d3328;
+    --limited: #e4b85c;
+    --limited-bg: #3a2f17;
+    --code-bg: #262a28;
+    --alert-note: #8db4e0;
+    --alert-tip: #7cc7a0;
+    --alert-warn: #e4b85c;
+    --alert-caution: #f08c8c;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--stone); color: var(--text);
+  font: 16px/1.5 var(--sans); font-variant-numeric: tabular-nums;
+}
+h1, h2, h3, h4, h5 { text-wrap: balance; margin: 0; }
+p { text-wrap: pretty; }
+code, pre, .mono { font-family: var(--mono); }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hero :focus-visible, .nav :focus-visible, .pane-source :focus-visible { outline-color: var(--accent-on-ink); }
+
+.wrap { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 var(--space-4); }
+@media (min-width: 1024px) { .wrap { padding: 0 var(--space-5); } }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip {
+  position: absolute; left: var(--space-2); top: -60px; z-index: 10;
+  background: var(--accent); color: var(--accent-ink); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control); text-decoration: none; font-weight: 600;
+}
+.skip:focus { top: var(--space-2); }
+
+/* Nav and hero: the 30% ink */
+.nav { background: var(--ink); color: var(--on-ink); border-bottom: 1px solid var(--ink-line); }
+.nav-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 52px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+.brand-sub { font-weight: 400; color: var(--on-ink-muted); }
+.mark { width: 14px; height: 14px; border-radius: 3px; background: var(--accent-on-ink); }
+.nav-meta { margin: 0; font-size: 13px; color: var(--on-ink-muted); }
+
+.hero { background: var(--ink); color: var(--on-ink); padding: var(--space-6) 0 var(--space-6); }
+.hero-grid { display: grid; gap: var(--space-5); grid-template-columns: 1fr; }
+@media (min-width: 1024px) {
+  .hero-grid { grid-template-columns: repeat(12, 1fr); align-items: end; }
+  .hero-text { grid-column: span 8; }
+  .ticker { grid-column: span 4; }
+  .stats { grid-column: 1 / -1; }
+}
+.overline { margin: 0 0 var(--space-2); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-ink-muted); }
+.hero h1 { font-size: clamp(30px, 3.4vw, 46px); line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; max-width: 22ch; }
+.lede { margin: var(--space-4) 0 0; max-width: 68ch; color: var(--on-ink); }
+.lede code, .mode code { font-size: 0.9em; overflow-wrap: anywhere; }
+.mode { margin: var(--space-3) 0 0; font-size: 13px; color: var(--on-ink-muted); }
+.badge {
+  display: inline-block; margin-right: var(--space-2); padding: 1px var(--space-2);
+  border: 1px solid var(--on-ink-muted); border-radius: 999px; font-size: 12px; font-weight: 600;
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--on-ink);
+}
+
+.ticker { border: 1px solid var(--ink-line); border-radius: var(--radius-card); padding: var(--space-4); background: var(--ink-2); }
+.ticker p { margin: 0; }
+.ticker-label { display: flex; align-items: center; gap: var(--space-2); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-ink-muted); }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--on-ink-muted); }
+.live-dot.on { background: var(--accent-on-ink); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.ticker-height { font-family: var(--mono); font-size: clamp(36px, 4vw, 52px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.ticker-height.tick { animation: tick var(--medium) ease-out; }
+@keyframes tick { from { opacity: 0.4; transform: translateY(4px); } }
+.ticker-tx { font-family: var(--mono); font-size: 14px; color: var(--on-ink-muted); }
+
+.stats { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(2, 1fr); align-items: stretch; }
+.stats .stat:last-child { grid-column: 1 / -1; }
+@media (min-width: 768px) { .stats { grid-template-columns: repeat(3, 1fr); } .stats .stat:last-child { grid-column: auto; } }
+.stat { display: flex; flex-direction: column; gap: var(--space-1); border: 1px solid var(--ink-line); border-radius: var(--radius-card); padding: var(--space-3) var(--space-4); }
+.stat-label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-ink-muted); }
+.stat-value { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+.stat-note { font-size: 13px; color: var(--on-ink-muted); }
+
+/* Controls */
+main { padding-top: var(--space-5); padding-bottom: var(--space-7); }
+.controls {
+  display: grid; gap: var(--space-3); grid-template-columns: 1fr; align-items: end;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-4);
+}
+.controls:focus { outline: none; }
+@media (min-width: 768px) { .controls { grid-template-columns: minmax(200px, 260px) auto 1fr; } }
+.control-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+select {
+  min-height: var(--target); width: 100%; padding: 0 var(--space-3); font: inherit; color: var(--text);
+  background: var(--stone); border: 1px solid var(--line); border-radius: var(--radius-control);
+}
+.buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+@media (min-width: 768px) { .buttons { display: flex; } }
+.btn {
+  min-height: var(--target); min-width: 88px; padding: 0 var(--space-4); font: inherit; font-weight: 600;
+  color: var(--text); background: transparent; border: 1px solid var(--text); border-radius: var(--radius-control);
+  cursor: pointer; transition: background-color var(--fast) ease-out, color var(--fast) ease-out;
+}
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { background: var(--accent); filter: brightness(1.08); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.progress-box { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.progress-text { margin: 0; font-size: 14px; color: var(--muted); }
+progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+progress::-webkit-progress-bar { background: var(--surface-2); }
+progress::-webkit-progress-value { background: var(--text); }
+progress::-moz-progress-bar { background: var(--text); }
+
+/* Grid of panes */
+.grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); margin-top: var(--space-4); }
+@media (min-width: 1024px) {
+  .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-5); margin-top: var(--space-5); }
+  .pane-source { grid-column: span 5; }
+  .pane-output { grid-column: span 7; }
+  .pane-tx { grid-column: span 4; }
+  .pane-coverage { grid-column: span 8; }
+  .txlog { max-height: none; }
+}
+.pane { min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-4); }
+.pane-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+.pane h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.pane-meta { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+
+.code {
+  margin: 0; padding: var(--space-3); border-radius: var(--radius-control); font-size: 13px; line-height: 1.6;
+  white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; tab-size: 2;
+}
+.pane-source { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.pane-source .pane-meta, .pane-source .legend { color: var(--on-ink-muted); }
+.pane-source .code { background: var(--ink-2); height: 420px; }
+.code mark {
+  background: var(--mark-bg); color: var(--on-ink); border-radius: 2px;
+  box-shadow: inset 3px 0 0 var(--accent-on-ink); padding-left: 4px;
+}
+.caret { display: inline-block; width: 7px; height: 1.1em; vertical-align: text-bottom; background: var(--accent-on-ink); }
+.legend { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: 13px; }
+.legend-mark { width: 12px; height: 12px; border-radius: 2px; background: var(--mark-bg); box-shadow: inset 3px 0 0 var(--accent-on-ink); }
+
+.tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+[role="tab"] {
+  flex-shrink: 0; min-height: var(--target); padding: 0 var(--space-4); font: inherit; font-size: 14px; font-weight: 600;
+  color: var(--muted); background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap;
+  transition: color var(--fast) ease-out, border-color var(--fast) ease-out;
+}
+[role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
+.panel { height: 420px; overflow-y: auto; border-radius: var(--radius-control); }
+.panel .code.md { min-height: 100%; background: var(--code-bg); color: var(--text); }
+.preview-note { margin: 0 0 var(--space-3); font-size: 13px; color: var(--muted); }
+
+/* Approximate gnoweb preview */
+.preview { padding: 0 var(--space-1); overflow-wrap: anywhere; }
+.preview > * + *, .md-frame > * + *, .md-col > * + * { margin-top: var(--space-3); }
+.preview p { margin: 0; }
+.md-h { font-weight: 700; letter-spacing: -0.01em; }
+.md-h1 { font-size: 26px; } .md-h2 { font-size: 22px; } .md-h3 { font-size: 19px; } .md-h4 { font-size: 16px; } .md-h5, .md-h6 { font-size: 15px; }
+.preview code { font-size: 0.9em; background: var(--code-bg); padding: 1px 4px; border-radius: 4px; }
+.preview hr { border: 0; border-top: 1px solid var(--line); }
+.preview ul { margin: 0; padding-left: var(--space-5); }
+.md-columns { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.md-col { min-width: 0; }
+.md-frame { border: 1px solid var(--line); border-radius: var(--radius-control); padding: var(--space-4); background: var(--stone); }
+.md-alert { border-left: 3px solid var(--alert-note); padding: var(--space-2) var(--space-3); background: var(--stone); border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+.md-alert-title { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--alert-note); }
+.md-alert.tip { border-left-color: var(--alert-tip); } .md-alert.tip .md-alert-title { color: var(--alert-tip); }
+.md-alert.warning, .md-alert.important { border-left-color: var(--alert-warn); } .md-alert.warning .md-alert-title, .md-alert.important .md-alert-title { color: var(--alert-warn); }
+.md-alert.caution { border-left-color: var(--alert-caution); } .md-alert.caution .md-alert-title { color: var(--alert-caution); }
+.md-quote { border-left: 3px solid var(--line); padding-left: var(--space-3); color: var(--muted); }
+.md-table-box { overflow-x: auto; }
+.md-table { border-collapse: collapse; font-size: 14px; }
+.md-table th, .md-table td { border: 1px solid var(--line); padding: var(--space-1) var(--space-2); text-align: left; }
+.md-img { max-width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--line); }
+.md-tablink {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; min-height: 24px; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.md-link { text-decoration: underline dotted; text-underline-offset: 3px; }
+.md-form { border: 1px dashed var(--line); border-radius: var(--radius-control); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+.md-form-head { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.md-field { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.md-field-name { color: var(--muted); }
+.md-box { min-height: 36px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.md-box.placeholder { color: var(--muted); }
+.md-submit { align-self: flex-start; padding: var(--space-1) var(--space-3); border: 1px solid var(--text); border-radius: 6px; font-weight: 600; font-size: 13px; }
+
+/* Transaction log */
+.txlog { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 520px; overflow-y: auto; }
+.tx {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); width: 100%;
+  min-height: var(--target); padding: var(--space-1) var(--space-3); font: inherit; font-size: 14px; text-align: left;
+  color: var(--text); background: transparent; border: 1px solid transparent; border-radius: var(--radius-control); cursor: pointer;
+  transition: background-color var(--fast) ease-out;
+}
+.tx:hover { background: var(--surface-2); }
+.tx-height { font-family: var(--mono); font-weight: 600; }
+.tx-chunk { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tx-bytes { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.tx.future { color: var(--muted); }
+.tx.future .tx-height { font-weight: 400; }
+.tx[aria-current="step"] { background: var(--surface-2); border-color: var(--text); }
+.tx-end { font-size: 13px; color: var(--muted); padding: var(--space-2) var(--space-3); font-family: var(--mono); }
+
+/* Coverage table */
+.table-box { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-control); }
+.coverage { width: 100%; border-collapse: collapse; font-size: 14px; }
+.coverage caption { caption-side: top; text-align: left; padding: var(--space-3); font-size: 13px; color: var(--muted); }
+.coverage th, .coverage td { padding: var(--space-2) var(--space-3); text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+.coverage thead th { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+.coverage tbody th { font-weight: 600; white-space: nowrap; }
+.sample { display: block; max-width: 34ch; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
+.status { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; white-space: nowrap; }
+.status-limited { color: var(--limited); background: var(--limited-bg); padding: 0 var(--space-2); border-radius: 999px; }
+.icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.limit { display: block; margin-top: var(--space-1); font-size: 13px; color: var(--muted); min-width: 16ch; }
+@media (max-width: 767px) {
+  .coverage thead { display: none; }
+  .coverage caption { display: block; }
+  .coverage, .coverage tbody, .coverage tr, .coverage th, .coverage td { display: block; width: 100%; }
+  .coverage tr { padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+  .coverage th, .coverage td { border-top: 0; padding: var(--space-1) var(--space-3); }
+  .sample { max-width: none; }
+}
+
+.notes { margin-top: var(--space-6); max-width: 80ch; }
+.notes h2 { font-size: 18px; }
+.notes ul { padding-left: var(--space-5); }
+.notes li + li { margin-top: var(--space-2); }
+.notes code { overflow-wrap: anywhere; }
+.foot { border-top: 1px solid var(--line); padding: var(--space-5) 0; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 767px) {
+  .pane-source .code, .panel { height: 340px; }
+  .txlog { max-height: 360px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#controls">Skip to the playground</a>
+<header class="nav">
+  <div class="wrap nav-row">
+    <p class="brand"><span class="mark" aria-hidden="true"></span>gnoframe <span class="brand-sub">playground</span></p>
+    <p class="nav-meta">OpenUI Lang renderer for gno.land realms · Burn The Chat, Renderer track</p>
+  </div>
+</header>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <p class="overline">OpenUI Lang → gno.land Markdown</p>
+      <h1 id="hero-title">A Gno realm draws OpenUI Lang after every Append.</h1>
+      <p class="lede">Each chunk on the left is one <code>Append</code> transaction to <code>gno.land/r/gnoframe/frame</code>. The right pane is the exact string the realm's <code>Render("")</code> returns at that point, drawn by the same openui and gnomd code the realm runs.</p>
+      <p class="mode"><span class="badge">Replay</span> Built by <code>go run ./cmd/playground</code> from this repository. No chain, no model, no network.</p>
+    </div>
+    <div class="ticker" aria-hidden="true">
+      <p class="ticker-label"><span class="live-dot" id="live-dot"></span><span id="ticker-state">Stream ended</span></p>
+      <p class="ticker-height" id="ticker-height">#0000</p>
+      <p class="ticker-tx" id="ticker-tx">Append · 0 B</p>
+    </div>
+    <ul class="stats" aria-label="Conformance and coverage">
+      <li class="stat"><span class="stat-label">Level 1 · parse and stream</span><span class="stat-value">59/59</span><span class="stat-note">OpenUI fixtures passed</span></li>
+      <li class="stat"><span class="stat-label">Level 2 · clicks and typing</span><span class="stat-value">12/12</span><span class="stat-note">replayed on a running page</span></li>
+      <li class="stat"><span class="stat-label">Components drawn</span><span class="stat-value">16/16</span><span class="stat-note">11 with no known limit</span></li>
+    </ul>
+  </div>
+</section>
+
+<main class="wrap" id="main">
+  <section class="controls" id="controls" aria-label="Stream controls" tabindex="-1">
+    <div class="control-field">
+      <label for="program">Program</label>
+      <select id="program"><option value="0">Demo realm</option><option value="1">Spec streaming example</option><option value="2">Component tour</option></select>
+    </div>
+    <div class="buttons">
+      <button type="button" class="btn primary" id="play">Play</button>
+      <button type="button" class="btn" id="step">Step</button>
+      <button type="button" class="btn" id="reset">Reset</button>
+    </div>
+    <div class="progress-box">
+      <p id="progress" class="progress-text" aria-live="polite" aria-atomic="true">Chunk 14 of 14 · 22 components drawn · stream ended</p>
+      <progress id="progress-bar" max="14" value="14" aria-label="Chunks landed"></progress>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="pane pane-source" aria-labelledby="source-title">
+      <div class="pane-head">
+        <h2 id="source-title">OpenUI Lang source</h2>
+        <p class="pane-meta" id="origin">gno/r/gnoframe/frame/demo.gno</p>
+      </div>
+      <pre class="code" id="source" tabindex="0" aria-label="OpenUI Lang source so far; the last chunk is marked">root = Stack([intro, stats, tabs, note])
+intro = Card(&#34;Gnoframe&#34;, [Text(&#34;OpenUI Lang, drawn by a Gno realm&#34;, &#34;heading&#34;), Text(&#34;Each button and input below is a transaction. Your own $state is kept under your address.&#34;)])
+stats = Stack([Metric(&#34;Level 1 cases passed&#34;, 59), Metric(&#34;Level 2 cases passed&#34;, 12), Metric(&#34;Your clicks&#34;, $clicks)], &#34;row&#34;)
+tabs = Tabs([Tab(&#34;Try it&#34;, [hello]), Tab(&#34;Chart&#34;, [chart]), Tab(&#34;Map&#34;, [map])])
+hello = Card(&#34;Say hello&#34;, [name, greet, add, ask])
+name = Input(&#34;name&#34;, &#34;Your name&#34;, $name)
+greet = Text(&#34;Hello, &#34; &#43; @Upper($name) &#43; &#34;!&#34;)
+add = Button(&#34;Count a click&#34;, @Set($clicks, $clicks &#43; 1))
+ask = Button(&#34;Ask the assistant&#34;, @ToAssistant(&#34;Explain Gnoframe in one line&#34;))
+chart = BarChart(&#34;Components by kind&#34;, [&#34;Layout&#34;, &#34;Text&#34;, &#34;Input&#34;, &#34;Data&#34;], [4, 3, 4, 3])
+map = Table([Col(&#34;OpenUI&#34;, [&#34;Stack row&#34;, &#34;Card&#34;, &#34;Table&#34;, &#34;BarChart&#34;, &#34;Button&#34;, &#34;Input&#34;]), Col(&#34;gno.land Markdown&#34;, [&#34;gno-columns&#34;, &#34;gno-frame&#34;, &#34;table&#34;, &#34;SVG image&#34;, &#34;gno-form exec=Click&#34;, &#34;gno-form exec=Type&#34;])])
+note = Callout(&#34;Open :u/&lt;your address&gt; to see the page as you left it, and :source for the program.&#34;, &#34;tip&#34;)
+$name = &#34;friend&#34;
+$clicks = 0
+</pre>
+      <p class="legend"><span class="legend-mark" aria-hidden="true"></span>Marked: the chunk that just landed</p>
+    </section>
+
+    <section class="pane pane-output" aria-labelledby="output-title">
+      <div class="pane-head">
+        <h2 id="output-title">Render output</h2>
+        <p class="pane-meta"><code id="render-path">Render("")</code></p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Output format">
+        <button type="button" role="tab" id="tab-md" aria-controls="panel-md" aria-selected="true">gno.land Markdown</button>
+        <button type="button" role="tab" id="tab-preview" aria-controls="panel-preview" aria-selected="false" tabindex="-1">Preview</button>
+      </div>
+      <div class="panel" id="panel-md" role="tabpanel" aria-labelledby="tab-md" tabindex="0">
+        <pre class="code md" id="markdown"># Gnoframe
+
+&lt;gno-frame&gt;
+#### Gnoframe
+
+### OpenUI Lang, drawn by a Gno realm
+
+Each button and input below is a transaction. Your own $state is kept under your address.
+&lt;/gno-frame&gt;
+
+&lt;gno-columns&gt;
+Level 1 cases passed  
+**59**
+
+&lt;gno-columns-sep /&gt;
+
+Level 2 cases passed  
+**12**
+
+&lt;gno-columns-sep /&gt;
+
+Your clicks  
+**0**
+&lt;/gno-columns&gt;
+
+**Try it** | [Chart](?tab=1) | [Map](?tab=2)
+
+&lt;gno-frame&gt;
+#### Say hello
+
+&lt;gno-form exec=&#34;Type&#34;&gt;
+  &lt;gno-input name=&#34;id&#34; value=&#34;name&#34; readonly=&#34;true&#34; description=&#34;name&#34; /&gt;
+  &lt;gno-input name=&#34;text&#34; placeholder=&#34;Your name&#34; value=&#34;friend&#34; /&gt;
+&lt;/gno-form&gt;
+
+Hello, FRIEND!
+
+&lt;gno-form exec=&#34;Click&#34;&gt;
+  &lt;gno-input name=&#34;id&#34; value=&#34;add&#34; readonly=&#34;true&#34; description=&#34;Count a click&#34; /&gt;
+&lt;/gno-form&gt;
+
+&lt;gno-form exec=&#34;Click&#34;&gt;
+  &lt;gno-input name=&#34;id&#34; value=&#34;ask&#34; readonly=&#34;true&#34; description=&#34;Ask the assistant&#34; /&gt;
+&lt;/gno-form&gt;
+&lt;/gno-frame&gt;
+
+&gt; [!TIP]
+&gt; Open :u/&amp;lt;your address&amp;gt; to see the page as you left it, and :source for the program.
+
+---
+
+[Source](:source) · To see your own state after a click, open `:u/&lt;your address&gt;`.
+</pre>
+      </div>
+      <div class="panel" id="panel-preview" role="tabpanel" aria-labelledby="tab-preview" tabindex="0" hidden>
+        <p class="preview-note">Approximate preview of the Markdown subset gnomd emits; gnoweb draws the real page.</p>
+        <div class="preview" id="preview"></div>
+      </div>
+    </section>
+
+    <section class="pane pane-tx" aria-labelledby="tx-title">
+      <div class="pane-head">
+        <h2 id="tx-title">Transaction log</h2>
+        <p class="pane-meta">One Append per chunk, then End. Heights count this stream only.</p>
+      </div>
+      <ol class="txlog" id="txlog"><li><span class="tx-height">#0001</span> Append · 41 B</li><li><span class="tx-height">#0002</span> Append · 180 B</li><li><span class="tx-height">#0003</span> Append · 127 B</li><li><span class="tx-height">#0004</span> Append · 80 B</li><li><span class="tx-height">#0005</span> Append · 51 B</li><li><span class="tx-height">#0006</span> Append · 41 B</li><li><span class="tx-height">#0007</span> Append · 46 B</li><li><span class="tx-height">#0008</span> Append · 58 B</li><li><span class="tx-height">#0009</span> Append · 80 B</li><li><span class="tx-height">#0010</span> Append · 90 B</li><li><span class="tx-height">#0011</span> Append · 215 B</li><li><span class="tx-height">#0012</span> Append · 109 B</li><li><span class="tx-height">#0013</span> Append · 17 B</li><li><span class="tx-height">#0014</span> Append · 12 B</li></ol>
+    </section>
+
+    <section class="pane pane-coverage" aria-labelledby="coverage-title">
+      <div class="pane-head">
+        <h2 id="coverage-title">Spec coverage</h2>
+        <p class="pane-meta">Level 1: 59/59, Level 2: 12/12 · computed by the conformance runner while this page was built</p>
+      </div>
+      <div class="table-box" role="region" aria-labelledby="coverage-caption" tabindex="0">
+        <table class="coverage">
+          <caption id="coverage-caption">Every component in Gnoframe's library, what gnomd draws for it, and gnomd's real output for a one-line sample</caption>
+          <thead>
+            <tr><th scope="col">Component</th><th scope="col">gno.land Markdown</th><th scope="col">Sample output</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><code>Stack</code></th>
+              <td>blocks one under another; &#34;row&#34; becomes &lt;gno-columns&gt;, 4 per row</td>
+              <td><code class="sample">&lt;gno-columns&gt;
+a
+…</code></td>
+              <td><span class="status status-limited"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v6M8 12v1"/></svg>Limited</span><span class="limit">columns do not nest: an inner row becomes a column</span></td>
+            </tr><tr>
+              <th scope="row"><code>Card</code></th>
+              <td>&lt;gno-frame&gt; with a #### title</td>
+              <td><code class="sample">&lt;gno-frame&gt;
+#### Title
+…</code></td>
+              <td><span class="status status-limited"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v6M8 12v1"/></svg>Limited</span><span class="limit">frames do not nest: an inner card is a titled block</span></td>
+            </tr><tr>
+              <th scope="row"><code>Text</code></th>
+              <td>escaped paragraph; &#34;heading&#34; becomes ###</td>
+              <td><code class="sample">### Hello</code></td>
+              <td><span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span></td>
+            </tr><tr>
+              <th scope="row"><code>Tag</code></th>
+              <td>inline code with a colour dot</td>
+              <td><code class="sample">`🟢 live`</code></td>
+              <td><span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span></td>
+            </tr><tr>
+              <th scope="row"><code>Metric</code></th>
+              <td>label and a bold number</td>
+              <td><code class="sample">Blocks  
+**42**</code></td>
+              <td><span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span></td>
+            </tr><tr>
+              <th scope="row"><code>Button</code></th>
+              <td>&lt;gno-form exec=&#34;Click&#34;&gt;; @OpenUrl becomes a link</td>
+              <td><code class="sample">&lt;gno-form exec=&#34;Click&#34;&gt;
+  &lt;gno-input name=&#34;id&#34; value=&#34;root&#34; readonly=&#34;true&#34; description=&#34;C…</code></td>
+              <td><span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span></td>
+            </tr><tr>
+              <th scope="row"><code>Form</code></th>
+              <td>its inputs, each as its own form</td>
+              <td><code class="sample">&lt;gno-form exec=&#34;Type&#34;&gt;
+  &lt;gno-input name=&#34;id&#34; value=&#34;#0&#34; readonly=&#34;true&#34; description=&#34;emai…</code></td>
+              <td><span class="status status-limited"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v6M8 12v1"/></svg>Limited</span><span class="limit">inputs are not submitted together as one form</span></td>
+            </tr><tr>
+              <th scope="row"><code>Input</code></th>
+              <td>&lt;gno-form exec=&#34;Type&#34;&gt; with a text field</td>
+              <td><code class="sample">&lt;gno-form exec=&#34;Type&#34;&gt;
+  &lt;gno-input name=&#34;id&#34; value=&#34;root&#34; readonly=&#34;true&#34; description=&#34;na…</code></td>
+              <td><span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span></td>
+            </tr><tr>
+              <th scope="row"><code>Select</code></th>
+              <td>&lt;gno-form exec=&#34;Type&#34;&gt; with &lt;gno-select&gt; options</td>
+              <td><code class="sample">&lt;gno-form exec=&#34;Type&#34;&gt;
+  &lt;gno-input name=&#34;id&#34; value=&#34;root&#34; readonly=&#34;true&#34; description=&#34;pl…</code></td>
+              <td><span class="status status-limited"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v6M8 12v1"/></svg>Limited</span><span class="limit">an option shows its value, not its label</span></td>
+            </tr><tr>
+              <th scope="row"><code>SelectItem</code></th>
+              <td>a &lt;gno-select&gt; option inside its Select</td>
+              <td><code class="sample">- Apple</code></td>
+              <td><span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span></td>
+            </tr><tr>
+              <th scope="row"><code>Table</code></th>
+              <td>a Markdown table, one column per Col</td>
+              <td><code class="sample">| Kind |
+| --- |
+| Layout |</code></td>
+              <td><span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span></td>
+            </tr><tr>
+              <th scope="row"><code>Col</code></th>
+              <td>a table column; alone, a bold label and a list</td>
+              <td><code class="sample">**Kind**
+- Layout</code></td>
+              <td><span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span></td>
+            </tr><tr>
+              <th scope="row"><code>Callout</code></th>
+              <td>an alert: &gt; [!NOTE], [!TIP], [!WARNING]...</td>
+              <td><code class="sample">&gt; [!TIP]
+&gt; Heads up</code></td>
+              <td><span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span></td>
+            </tr><tr>
+              <th scope="row"><code>BarChart</code></th>
+              <td>an SVG image as a data:image/svg&#43;xml URI</td>
+              <td><code class="sample">![Kinds](data:image/svg&#43;xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%…</code></td>
+              <td><span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span></td>
+            </tr><tr>
+              <th scope="row"><code>Tabs</code></th>
+              <td>?tab=N links, one tab drawn</td>
+              <td><code class="sample">**One** | [Two](?tab=1)
+
+a</code></td>
+              <td><span class="status status-limited"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v6M8 12v1"/></svg>Limited</span><span class="limit">every Tabs on a page shares the one ?tab= parameter</span></td>
+            </tr><tr>
+              <th scope="row"><code>Tab</code></th>
+              <td>a #### heading and its children</td>
+              <td><code class="sample">#### One
+
+a</code></td>
+              <td><span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">What this page is, honestly</h2>
+    <ul>
+      <li>The Markdown is real: it is the realm's <code>Render("")</code>, computed by the Go copy of the Gno packages (<code>tools/gnosync</code> keeps the copies equal). The realm page itself is mirrored in <code>internal/playground</code>.</li>
+      <li>The preview is approximate. gnoweb, gno.land's own site, draws columns, frames, alerts and forms its own way.</li>
+      <li>Heights count the Appends of this replay, not blocks on a real chain. Gnoframe has run only in <code>gno test</code> and a local gnodev.</li>
+      <li>Forms in the preview are drawn, not sent: on gno.land each button and input is its own <code>Click</code> or <code>Type</code> transaction.</li>
+    </ul>
+    <p>Rebuild it: <code>go run ./cmd/playground</code> writes <code>docs/playground/index.html</code>; <code>-serve 127.0.0.1:8090</code> serves it locally.</p>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap"><p>Gnoframe · MIT · an OpenUI Lang renderer for <a href="https://gno.land">gno.land</a> realms. Source: <a href="https://github.com/gnanam1990/gnoframe">github.com/gnanam1990/gnoframe</a>.</p></div>
+</footer>
+<script type="application/json" id="playground-data">{"programs":[{"id":"demo","title":"Demo realm","origin":"gno/r/gnoframe/frame/demo.gno","chunks":["root = Stack([intro, stats, tabs, note])\n","intro = Card(\"Gnoframe\", [Text(\"OpenUI Lang, drawn by a Gno realm\", \"heading\"), Text(\"Each button and input below is a transaction. Your own $state is kept under your address.\")])\n","stats = Stack([Metric(\"Level 1 cases passed\", 59), Metric(\"Level 2 cases passed\", 12), Metric(\"Your clicks\", $clicks)], \"row\")\n","tabs = Tabs([Tab(\"Try it\", [hello]), Tab(\"Chart\", [chart]), Tab(\"Map\", [map])])\n","hello = Card(\"Say hello\", [name, greet, add, ask])\n","name = Input(\"name\", \"Your name\", $name)\n","greet = Text(\"Hello, \" + @Upper($name) + \"!\")\n","add = Button(\"Count a click\", @Set($clicks, $clicks + 1))\n","ask = Button(\"Ask the assistant\", @ToAssistant(\"Explain Gnoframe in one line\"))\n","chart = BarChart(\"Components by kind\", [\"Layout\", \"Text\", \"Input\", \"Data\"], [4, 3, 4, 3])\n","map = Table([Col(\"OpenUI\", [\"Stack row\", \"Card\", \"Table\", \"BarChart\", \"Button\", \"Input\"]), Col(\"gno.land Markdown\", [\"gno-columns\", \"gno-frame\", \"table\", \"SVG image\", \"gno-form exec=Click\", \"gno-form exec=Type\"])])\n","note = Callout(\"Open :u/\u003cyour address\u003e to see the page as you left it, and :source for the program.\", \"tip\")\n","$name = \"friend\"\n","$clicks = 0\n"],"frames":[{"height":1,"bytes":41,"total":41,"start":0,"ended":false,"elements":1,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 1 chunk(s), 41 bytes so far.\n\n\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":2,"bytes":180,"total":221,"start":41,"ended":false,"elements":4,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 2 chunk(s), 221 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":3,"bytes":127,"total":348,"start":221,"ended":false,"elements":8,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 3 chunk(s), 348 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":4,"bytes":80,"total":428,"start":348,"ended":false,"elements":12,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 4 chunk(s), 428 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n**Try it** | [Chart](?tab=1) | [Map](?tab=2)\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=1","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 4 chunk(s), 428 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | **Chart** | [Map](?tab=2)\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=2","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 4 chunk(s), 428 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | [Chart](?tab=1) | **Map**\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":5,"bytes":51,"total":479,"start":428,"ended":false,"elements":13,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 5 chunk(s), 479 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n**Try it** | [Chart](?tab=1) | [Map](?tab=2)\n\n\u003cgno-frame\u003e\n#### Say hello\n\u003c/gno-frame\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=1","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 5 chunk(s), 479 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | **Chart** | [Map](?tab=2)\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=2","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 5 chunk(s), 479 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | [Chart](?tab=1) | **Map**\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":6,"bytes":41,"total":520,"start":479,"ended":false,"elements":14,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 6 chunk(s), 520 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n**Try it** | [Chart](?tab=1) | [Map](?tab=2)\n\n\u003cgno-frame\u003e\n#### Say hello\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"name\" readonly=\"true\" description=\"name\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your name\" /\u003e\n\u003c/gno-form\u003e\n\u003c/gno-frame\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=1","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 6 chunk(s), 520 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | **Chart** | [Map](?tab=2)\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=2","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 6 chunk(s), 520 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | [Chart](?tab=1) | **Map**\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":7,"bytes":46,"total":566,"start":520,"ended":false,"elements":15,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 7 chunk(s), 566 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n**Try it** | [Chart](?tab=1) | [Map](?tab=2)\n\n\u003cgno-frame\u003e\n#### Say hello\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"name\" readonly=\"true\" description=\"name\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your name\" /\u003e\n\u003c/gno-form\u003e\n\nHello, !\n\u003c/gno-frame\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=1","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 7 chunk(s), 566 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | **Chart** | [Map](?tab=2)\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=2","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 7 chunk(s), 566 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | [Chart](?tab=1) | **Map**\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":8,"bytes":58,"total":624,"start":566,"ended":false,"elements":16,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 8 chunk(s), 624 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n**Try it** | [Chart](?tab=1) | [Map](?tab=2)\n\n\u003cgno-frame\u003e\n#### Say hello\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"name\" readonly=\"true\" description=\"name\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your name\" /\u003e\n\u003c/gno-form\u003e\n\nHello, !\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"add\" readonly=\"true\" description=\"Count a click\" /\u003e\n\u003c/gno-form\u003e\n\u003c/gno-frame\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=1","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 8 chunk(s), 624 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | **Chart** | [Map](?tab=2)\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=2","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 8 chunk(s), 624 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | [Chart](?tab=1) | **Map**\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":9,"bytes":80,"total":704,"start":624,"ended":false,"elements":17,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 9 chunk(s), 704 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n**Try it** | [Chart](?tab=1) | [Map](?tab=2)\n\n\u003cgno-frame\u003e\n#### Say hello\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"name\" readonly=\"true\" description=\"name\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your name\" /\u003e\n\u003c/gno-form\u003e\n\nHello, !\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"add\" readonly=\"true\" description=\"Count a click\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"ask\" readonly=\"true\" description=\"Ask the assistant\" /\u003e\n\u003c/gno-form\u003e\n\u003c/gno-frame\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=1","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 9 chunk(s), 704 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | **Chart** | [Map](?tab=2)\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=2","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 9 chunk(s), 704 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | [Chart](?tab=1) | **Map**\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":10,"bytes":90,"total":794,"start":704,"ended":false,"elements":18,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 10 chunk(s), 794 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n**Try it** | [Chart](?tab=1) | [Map](?tab=2)\n\n\u003cgno-frame\u003e\n#### Say hello\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"name\" readonly=\"true\" description=\"name\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your name\" /\u003e\n\u003c/gno-form\u003e\n\nHello, !\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"add\" readonly=\"true\" description=\"Count a click\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"ask\" readonly=\"true\" description=\"Ask the assistant\" /\u003e\n\u003c/gno-form\u003e\n\u003c/gno-frame\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=1","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 10 chunk(s), 794 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | **Chart** | [Map](?tab=2)\n\n![Components by kind](data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%22160%22%20viewBox%3D%220%200%20320%20160%22%3E%3Crect%20width%3D%22320%22%20height%3D%22160%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2230.5%22%20y%3D%2220%22%20width%3D%2249%22%20height%3D%22106%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%2255%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELayout%3C%2Ftext%3E%3Crect%20x%3D%22100.5%22%20y%3D%2246.5%22%20width%3D%2249%22%20height%3D%2279.5%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22125%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EText%3C%2Ftext%3E%3Crect%20x%3D%22170.5%22%20y%3D%2220%22%20width%3D%2249%22%20height%3D%22106%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22195%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EInput%3C%2Ftext%3E%3Crect%20x%3D%22240.5%22%20y%3D%2246.5%22%20width%3D%2249%22%20height%3D%2279.5%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22265%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EData%3C%2Ftext%3E%3C%2Fsvg%3E)\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=2","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 10 chunk(s), 794 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | [Chart](?tab=1) | **Map**\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":11,"bytes":215,"total":1009,"start":794,"ended":false,"elements":21,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 11 chunk(s), 1009 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n**Try it** | [Chart](?tab=1) | [Map](?tab=2)\n\n\u003cgno-frame\u003e\n#### Say hello\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"name\" readonly=\"true\" description=\"name\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your name\" /\u003e\n\u003c/gno-form\u003e\n\nHello, !\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"add\" readonly=\"true\" description=\"Count a click\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"ask\" readonly=\"true\" description=\"Ask the assistant\" /\u003e\n\u003c/gno-form\u003e\n\u003c/gno-frame\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=1","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 11 chunk(s), 1009 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | **Chart** | [Map](?tab=2)\n\n![Components by kind](data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%22160%22%20viewBox%3D%220%200%20320%20160%22%3E%3Crect%20width%3D%22320%22%20height%3D%22160%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2230.5%22%20y%3D%2220%22%20width%3D%2249%22%20height%3D%22106%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%2255%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELayout%3C%2Ftext%3E%3Crect%20x%3D%22100.5%22%20y%3D%2246.5%22%20width%3D%2249%22%20height%3D%2279.5%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22125%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EText%3C%2Ftext%3E%3Crect%20x%3D%22170.5%22%20y%3D%2220%22%20width%3D%2249%22%20height%3D%22106%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22195%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EInput%3C%2Ftext%3E%3Crect%20x%3D%22240.5%22%20y%3D%2246.5%22%20width%3D%2249%22%20height%3D%2279.5%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22265%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EData%3C%2Ftext%3E%3C%2Fsvg%3E)\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=2","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 11 chunk(s), 1009 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | [Chart](?tab=1) | **Map**\n\n| OpenUI | gno.land Markdown |\n| --- | --- |\n| Stack row | gno-columns |\n| Card | gno-frame |\n| Table | table |\n| BarChart | SVG image |\n| Button | gno-form exec=Click |\n| Input | gno-form exec=Type |\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":12,"bytes":109,"total":1118,"start":1009,"ended":false,"elements":22,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 12 chunk(s), 1118 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n**Try it** | [Chart](?tab=1) | [Map](?tab=2)\n\n\u003cgno-frame\u003e\n#### Say hello\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"name\" readonly=\"true\" description=\"name\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your name\" /\u003e\n\u003c/gno-form\u003e\n\nHello, !\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"add\" readonly=\"true\" description=\"Count a click\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"ask\" readonly=\"true\" description=\"Ask the assistant\" /\u003e\n\u003c/gno-form\u003e\n\u003c/gno-frame\u003e\n\n\u003e [!TIP]\n\u003e Open :u/\u0026lt;your address\u0026gt; to see the page as you left it, and :source for the program.\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=1","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 12 chunk(s), 1118 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | **Chart** | [Map](?tab=2)\n\n![Components by kind](data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%22160%22%20viewBox%3D%220%200%20320%20160%22%3E%3Crect%20width%3D%22320%22%20height%3D%22160%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2230.5%22%20y%3D%2220%22%20width%3D%2249%22%20height%3D%22106%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%2255%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELayout%3C%2Ftext%3E%3Crect%20x%3D%22100.5%22%20y%3D%2246.5%22%20width%3D%2249%22%20height%3D%2279.5%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22125%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EText%3C%2Ftext%3E%3Crect%20x%3D%22170.5%22%20y%3D%2220%22%20width%3D%2249%22%20height%3D%22106%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22195%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EInput%3C%2Ftext%3E%3Crect%20x%3D%22240.5%22%20y%3D%2246.5%22%20width%3D%2249%22%20height%3D%2279.5%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22265%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EData%3C%2Ftext%3E%3C%2Fsvg%3E)\n\n\u003e [!TIP]\n\u003e Open :u/\u0026lt;your address\u0026gt; to see the page as you left it, and :source for the program.\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=2","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 12 chunk(s), 1118 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | [Chart](?tab=1) | **Map**\n\n| OpenUI | gno.land Markdown |\n| --- | --- |\n| Stack row | gno-columns |\n| Card | gno-frame |\n| Table | table |\n| BarChart | SVG image |\n| Button | gno-form exec=Click |\n| Input | gno-form exec=Type |\n\n\u003e [!TIP]\n\u003e Open :u/\u0026lt;your address\u0026gt; to see the page as you left it, and :source for the program.\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":13,"bytes":17,"total":1135,"start":1118,"ended":false,"elements":22,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 13 chunk(s), 1135 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n**Try it** | [Chart](?tab=1) | [Map](?tab=2)\n\n\u003cgno-frame\u003e\n#### Say hello\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"name\" readonly=\"true\" description=\"name\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your name\" value=\"friend\" /\u003e\n\u003c/gno-form\u003e\n\nHello, FRIEND!\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"add\" readonly=\"true\" description=\"Count a click\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"ask\" readonly=\"true\" description=\"Ask the assistant\" /\u003e\n\u003c/gno-form\u003e\n\u003c/gno-frame\u003e\n\n\u003e [!TIP]\n\u003e Open :u/\u0026lt;your address\u0026gt; to see the page as you left it, and :source for the program.\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=1","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 13 chunk(s), 1135 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | **Chart** | [Map](?tab=2)\n\n![Components by kind](data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%22160%22%20viewBox%3D%220%200%20320%20160%22%3E%3Crect%20width%3D%22320%22%20height%3D%22160%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2230.5%22%20y%3D%2220%22%20width%3D%2249%22%20height%3D%22106%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%2255%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELayout%3C%2Ftext%3E%3Crect%20x%3D%22100.5%22%20y%3D%2246.5%22%20width%3D%2249%22%20height%3D%2279.5%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22125%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EText%3C%2Ftext%3E%3Crect%20x%3D%22170.5%22%20y%3D%2220%22%20width%3D%2249%22%20height%3D%22106%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22195%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EInput%3C%2Ftext%3E%3Crect%20x%3D%22240.5%22%20y%3D%2246.5%22%20width%3D%2249%22%20height%3D%2279.5%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22265%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EData%3C%2Ftext%3E%3C%2Fsvg%3E)\n\n\u003e [!TIP]\n\u003e Open :u/\u0026lt;your address\u0026gt; to see the page as you left it, and :source for the program.\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=2","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 13 chunk(s), 1135 bytes so far.\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n****\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | [Chart](?tab=1) | **Map**\n\n| OpenUI | gno.land Markdown |\n| --- | --- |\n| Stack row | gno-columns |\n| Card | gno-frame |\n| Table | table |\n| BarChart | SVG image |\n| Button | gno-form exec=Click |\n| Input | gno-form exec=Type |\n\n\u003e [!TIP]\n\u003e Open :u/\u0026lt;your address\u0026gt; to see the page as you left it, and :source for the program.\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":14,"bytes":12,"total":1147,"start":1135,"ended":true,"elements":22,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n**0**\n\u003c/gno-columns\u003e\n\n**Try it** | [Chart](?tab=1) | [Map](?tab=2)\n\n\u003cgno-frame\u003e\n#### Say hello\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"name\" readonly=\"true\" description=\"name\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your name\" value=\"friend\" /\u003e\n\u003c/gno-form\u003e\n\nHello, FRIEND!\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"add\" readonly=\"true\" description=\"Count a click\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"ask\" readonly=\"true\" description=\"Ask the assistant\" /\u003e\n\u003c/gno-form\u003e\n\u003c/gno-frame\u003e\n\n\u003e [!TIP]\n\u003e Open :u/\u0026lt;your address\u0026gt; to see the page as you left it, and :source for the program.\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=1","markdown":"# Gnoframe\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n**0**\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | **Chart** | [Map](?tab=2)\n\n![Components by kind](data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%22160%22%20viewBox%3D%220%200%20320%20160%22%3E%3Crect%20width%3D%22320%22%20height%3D%22160%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2230.5%22%20y%3D%2220%22%20width%3D%2249%22%20height%3D%22106%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%2255%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELayout%3C%2Ftext%3E%3Crect%20x%3D%22100.5%22%20y%3D%2246.5%22%20width%3D%2249%22%20height%3D%2279.5%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22125%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EText%3C%2Ftext%3E%3Crect%20x%3D%22170.5%22%20y%3D%2220%22%20width%3D%2249%22%20height%3D%22106%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22195%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EInput%3C%2Ftext%3E%3Crect%20x%3D%22240.5%22%20y%3D%2246.5%22%20width%3D%2249%22%20height%3D%2279.5%22%20fill%3D%22%23226c57%22%2F%3E%3Ctext%20x%3D%22265%22%20y%3D%22140%22%20font-size%3D%2211%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EData%3C%2Ftext%3E%3C%2Fsvg%3E)\n\n\u003e [!TIP]\n\u003e Open :u/\u0026lt;your address\u0026gt; to see the page as you left it, and :source for the program.\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"},{"path":"?tab=2","markdown":"# Gnoframe\n\n\u003cgno-frame\u003e\n#### Gnoframe\n\n### OpenUI Lang, drawn by a Gno realm\n\nEach button and input below is a transaction. Your own $state is kept under your address.\n\u003c/gno-frame\u003e\n\n\u003cgno-columns\u003e\nLevel 1 cases passed  \n**59**\n\n\u003cgno-columns-sep /\u003e\n\nLevel 2 cases passed  \n**12**\n\n\u003cgno-columns-sep /\u003e\n\nYour clicks  \n**0**\n\u003c/gno-columns\u003e\n\n[Try it](?tab=0) | [Chart](?tab=1) | **Map**\n\n| OpenUI | gno.land Markdown |\n| --- | --- |\n| Stack row | gno-columns |\n| Card | gno-frame |\n| Table | table |\n| BarChart | SVG image |\n| Button | gno-form exec=Click |\n| Input | gno-form exec=Type |\n\n\u003e [!TIP]\n\u003e Open :u/\u0026lt;your address\u0026gt; to see the page as you left it, and :source for the program.\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]}]},{"id":"worked","title":"Spec streaming example","origin":"testdata/openui-1.0/streaming/001-worked-example","chunks":["root = Stack([header, kpis])\nheader = Te","xt(\"Tickets\", \"heading\")\nkpis = Stack([open",", closed])\nopen = Metric(\"Open\", @Count(@Filter(tickets.rows, \"status\", \"==\", \"open\")))\n","closed = Metric(\"Closed\", 8)\ntickets = Query(\"listTickets\", {}, { rows: [] })\n"],"frames":[{"height":1,"bytes":40,"total":40,"start":0,"ended":false,"elements":1,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 1 chunk(s), 40 bytes so far.\n\n\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":2,"bytes":43,"total":83,"start":40,"ended":false,"elements":3,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 2 chunk(s), 83 bytes so far.\n\n### Tickets\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":3,"bytes":88,"total":171,"start":83,"ended":false,"elements":4,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 3 chunk(s), 171 bytes so far.\n\n### Tickets\n\nOpen  \n**0**\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":4,"bytes":78,"total":249,"start":171,"ended":true,"elements":5,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n### Tickets\n\nOpen  \n**0**\n\nClosed  \n**8**\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]}]},{"id":"tour","title":"Component tour","origin":"internal/playground, one statement per chunk","chunks":["root = Stack([title, status, signup, links, warn])\n","title = Text(\"Component tour\", \"heading\")\n","status = Stack([Tag(\"synced\", \"green\"), Tag(\"stale\", \"gray\"), Tag(\"halted\", \"red\"), Metric(\"Block height\", 1284)], \"row\")\n","signup = Form(\"signup\", [handle, plan, join])\n","handle = Input(\"handle\", \"Your handle\")\n","plan = Select(\"plan\", [SelectItem(\"free\", \"Free\"), SelectItem(\"pro\", \"Pro\")], $plan)\n","join = Button(\"Join the beta\", @ToAssistant(\"Join the beta\"), \"primary\")\n","links = Card(\"Read more\", [Button(\"Open gno.land\", @OpenUrl(\"https://gno.land\")), Col(\"Packages\", [\"p/gnoframe/openui\", \"p/gnoframe/gnomd\"])])\n","warn = Callout(\"Every click and keystroke here is a transaction.\", \"warning\")\n","$plan = \"free\"\n"],"frames":[{"height":1,"bytes":51,"total":51,"start":0,"ended":false,"elements":1,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 1 chunk(s), 51 bytes so far.\n\n\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":2,"bytes":42,"total":93,"start":51,"ended":false,"elements":2,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 2 chunk(s), 93 bytes so far.\n\n### Component tour\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":3,"bytes":122,"total":215,"start":93,"ended":false,"elements":7,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 3 chunk(s), 215 bytes so far.\n\n### Component tour\n\n\u003cgno-columns\u003e\n`🟢 synced`\n\n\u003cgno-columns-sep /\u003e\n\n`⚪ stale`\n\n\u003cgno-columns-sep /\u003e\n\n`🔴 halted`\n\n\u003cgno-columns-sep /\u003e\n\nBlock height  \n**1284**\n\u003c/gno-columns\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":4,"bytes":46,"total":261,"start":215,"ended":false,"elements":8,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 4 chunk(s), 261 bytes so far.\n\n### Component tour\n\n\u003cgno-columns\u003e\n`🟢 synced`\n\n\u003cgno-columns-sep /\u003e\n\n`⚪ stale`\n\n\u003cgno-columns-sep /\u003e\n\n`🔴 halted`\n\n\u003cgno-columns-sep /\u003e\n\nBlock height  \n**1284**\n\u003c/gno-columns\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":5,"bytes":40,"total":301,"start":261,"ended":false,"elements":9,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 5 chunk(s), 301 bytes so far.\n\n### Component tour\n\n\u003cgno-columns\u003e\n`🟢 synced`\n\n\u003cgno-columns-sep /\u003e\n\n`⚪ stale`\n\n\u003cgno-columns-sep /\u003e\n\n`🔴 halted`\n\n\u003cgno-columns-sep /\u003e\n\nBlock height  \n**1284**\n\u003c/gno-columns\u003e\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"handle\" readonly=\"true\" description=\"handle\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your handle\" /\u003e\n\u003c/gno-form\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":6,"bytes":85,"total":386,"start":301,"ended":false,"elements":12,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 6 chunk(s), 386 bytes so far.\n\n### Component tour\n\n\u003cgno-columns\u003e\n`🟢 synced`\n\n\u003cgno-columns-sep /\u003e\n\n`⚪ stale`\n\n\u003cgno-columns-sep /\u003e\n\n`🔴 halted`\n\n\u003cgno-columns-sep /\u003e\n\nBlock height  \n**1284**\n\u003c/gno-columns\u003e\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"handle\" readonly=\"true\" description=\"handle\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your handle\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"plan\" readonly=\"true\" description=\"plan\" /\u003e\n  \u003cgno-select name=\"text\" value=\"free\" /\u003e\n  \u003cgno-select name=\"text\" value=\"pro\" /\u003e\n\u003c/gno-form\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":7,"bytes":73,"total":459,"start":386,"ended":false,"elements":13,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 7 chunk(s), 459 bytes so far.\n\n### Component tour\n\n\u003cgno-columns\u003e\n`🟢 synced`\n\n\u003cgno-columns-sep /\u003e\n\n`⚪ stale`\n\n\u003cgno-columns-sep /\u003e\n\n`🔴 halted`\n\n\u003cgno-columns-sep /\u003e\n\nBlock height  \n**1284**\n\u003c/gno-columns\u003e\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"handle\" readonly=\"true\" description=\"handle\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your handle\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"plan\" readonly=\"true\" description=\"plan\" /\u003e\n  \u003cgno-select name=\"text\" value=\"free\" /\u003e\n  \u003cgno-select name=\"text\" value=\"pro\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"join\" readonly=\"true\" description=\"Join the beta\" /\u003e\n\u003c/gno-form\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":8,"bytes":143,"total":602,"start":459,"ended":false,"elements":16,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 8 chunk(s), 602 bytes so far.\n\n### Component tour\n\n\u003cgno-columns\u003e\n`🟢 synced`\n\n\u003cgno-columns-sep /\u003e\n\n`⚪ stale`\n\n\u003cgno-columns-sep /\u003e\n\n`🔴 halted`\n\n\u003cgno-columns-sep /\u003e\n\nBlock height  \n**1284**\n\u003c/gno-columns\u003e\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"handle\" readonly=\"true\" description=\"handle\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your handle\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"plan\" readonly=\"true\" description=\"plan\" /\u003e\n  \u003cgno-select name=\"text\" value=\"free\" /\u003e\n  \u003cgno-select name=\"text\" value=\"pro\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"join\" readonly=\"true\" description=\"Join the beta\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-frame\u003e\n#### Read more\n\n[Open gno.land](https://gno.land)\n\n**Packages**\n- p/gnoframe/openui\n- p/gnoframe/gnomd\n\u003c/gno-frame\u003e\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":9,"bytes":78,"total":680,"start":602,"ended":false,"elements":17,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n\u003e [!NOTE]\n\u003e Streaming: 9 chunk(s), 680 bytes so far.\n\n### Component tour\n\n\u003cgno-columns\u003e\n`🟢 synced`\n\n\u003cgno-columns-sep /\u003e\n\n`⚪ stale`\n\n\u003cgno-columns-sep /\u003e\n\n`🔴 halted`\n\n\u003cgno-columns-sep /\u003e\n\nBlock height  \n**1284**\n\u003c/gno-columns\u003e\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"handle\" readonly=\"true\" description=\"handle\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your handle\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"plan\" readonly=\"true\" description=\"plan\" /\u003e\n  \u003cgno-select name=\"text\" value=\"free\" /\u003e\n  \u003cgno-select name=\"text\" value=\"pro\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"join\" readonly=\"true\" description=\"Join the beta\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-frame\u003e\n#### Read more\n\n[Open gno.land](https://gno.land)\n\n**Packages**\n- p/gnoframe/openui\n- p/gnoframe/gnomd\n\u003c/gno-frame\u003e\n\n\u003e [!WARNING]\n\u003e Every click and keystroke here is a transaction.\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]},{"height":10,"bytes":15,"total":695,"start":680,"ended":true,"elements":17,"problems":0,"views":[{"path":"","markdown":"# Gnoframe\n\n### Component tour\n\n\u003cgno-columns\u003e\n`🟢 synced`\n\n\u003cgno-columns-sep /\u003e\n\n`⚪ stale`\n\n\u003cgno-columns-sep /\u003e\n\n`🔴 halted`\n\n\u003cgno-columns-sep /\u003e\n\nBlock height  \n**1284**\n\u003c/gno-columns\u003e\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"handle\" readonly=\"true\" description=\"handle\" /\u003e\n  \u003cgno-input name=\"text\" placeholder=\"Your handle\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"plan\" readonly=\"true\" description=\"plan\" /\u003e\n  \u003cgno-select name=\"text\" value=\"free\" selected=\"true\" /\u003e\n  \u003cgno-select name=\"text\" value=\"pro\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"join\" readonly=\"true\" description=\"Join the beta\" /\u003e\n\u003c/gno-form\u003e\n\n\u003cgno-frame\u003e\n#### Read more\n\n[Open gno.land](https://gno.land)\n\n**Packages**\n- p/gnoframe/openui\n- p/gnoframe/gnomd\n\u003c/gno-frame\u003e\n\n\u003e [!WARNING]\n\u003e Every click and keystroke here is a transaction.\n\n---\n\n[Source](:source) · To see your own state after a click, open `:u/\u003cyour address\u003e`.\n"}]}]}],"coverage":[{"component":"Stack","signature":"Stack(children: any[], direction?: \"row\" | \"column\")","becomes":"blocks one under another; \"row\" becomes \u003cgno-columns\u003e, 4 per row","sample":"\u003cgno-columns\u003e\na\n…","full":false,"limit":"columns do not nest: an inner row becomes a column"},{"component":"Card","signature":"Card(title: string, children?: any[])","becomes":"\u003cgno-frame\u003e with a #### title","sample":"\u003cgno-frame\u003e\n#### Title\n…","full":false,"limit":"frames do not nest: an inner card is a titled block"},{"component":"Text","signature":"Text(text: string, variant?: \"body\" | \"heading\")","becomes":"escaped paragraph; \"heading\" becomes ###","sample":"### Hello","full":true},{"component":"Tag","signature":"Tag(text: string, color?: \"gray\" | \"green\" | \"red\")","becomes":"inline code with a colour dot","sample":"`🟢 live`","full":true},{"component":"Metric","signature":"Metric(label: string, value: number)","becomes":"label and a bold number","sample":"Blocks  \n**42**","full":true},{"component":"Button","signature":"Button(label: string, action?: ActionExpression, variant?: \"primary\" | \"secondary\")","becomes":"\u003cgno-form exec=\"Click\"\u003e; @OpenUrl becomes a link","sample":"\u003cgno-form exec=\"Click\"\u003e\n  \u003cgno-input name=\"id\" value=\"root\" readonly=\"true\" description=\"C…","full":true},{"component":"Form","signature":"Form(name: string, children: any[])","becomes":"its inputs, each as its own form","sample":"\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"#0\" readonly=\"true\" description=\"emai…","full":false,"limit":"inputs are not submitted together as one form"},{"component":"Input","signature":"Input(name: string, placeholder?: string, value?: $binding\u003cstring\u003e, rules?: {})","becomes":"\u003cgno-form exec=\"Type\"\u003e with a text field","sample":"\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"root\" readonly=\"true\" description=\"na…","full":true},{"component":"Select","signature":"Select(name: string, items: any[], value?: $binding\u003cstring\u003e)","becomes":"\u003cgno-form exec=\"Type\"\u003e with \u003cgno-select\u003e options","sample":"\u003cgno-form exec=\"Type\"\u003e\n  \u003cgno-input name=\"id\" value=\"root\" readonly=\"true\" description=\"pl…","full":false,"limit":"an option shows its value, not its label"},{"component":"SelectItem","signature":"SelectItem(value: string, label: string)","becomes":"a \u003cgno-select\u003e option inside its Select","sample":"- Apple","full":true},{"component":"Table","signature":"Table(columns: any[])","becomes":"a Markdown table, one column per Col","sample":"| Kind |\n| --- |\n| Layout |","full":true},{"component":"Col","signature":"Col(label: string, data?: any[])","becomes":"a table column; alone, a bold label and a list","sample":"**Kind**\n- Layout","full":true},{"component":"Callout","signature":"Callout(text: string, kind?: \"note\" | \"tip\" | \"important\" | \"warning\" | \"caution\")","becomes":"an alert: \u003e [!NOTE], [!TIP], [!WARNING]...","sample":"\u003e [!TIP]\n\u003e Heads up","full":true},{"component":"BarChart","signature":"BarChart(title: string, labels: string[], values: number[])","becomes":"an SVG image as a data:image/svg+xml URI","sample":"![Kinds](data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%…","full":true},{"component":"Tabs","signature":"Tabs(items: any[])","becomes":"?tab=N links, one tab drawn","sample":"**One** | [Two](?tab=1)\n\na","full":false,"limit":"every Tabs on a page shares the one ?tab= parameter"},{"component":"Tab","signature":"Tab(label: string, children: any[])","becomes":"a #### heading and its children","sample":"#### One\n\na","full":true}],"score":{"l1Pass":59,"l1Total":59,"l2Pass":12,"l2Total":12,"line":"Level 1: 59/59, Level 2: 12/12"},"full":11}</script>
+<script>"use strict";
+(function () {
+  var data = JSON.parse(document.getElementById("playground-data").textContent);
+  var STEP_MS = 700;
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  var state = { prog: 0, frame: 0, path: "", playing: false, timer: 0, tab: "md" };
+
+  function program() { return data.programs[state.prog]; }
+  function frame() { return program().frames[state.frame]; }
+  function pad(n) { return "#" + String(n).padStart(4, "0"); }
+
+  // ---- Markdown preview: the subset gnomd and the realm emit ----------
+  var ENTITIES = { "&lt;": "<", "&gt;": ">", "&amp;": "&", "&quot;": "\"" };
+  function decode(s) { return s.replace(/&(lt|gt|amp|quot);/g, function (m) { return ENTITIES[m]; }); }
+
+  // inline turns one run of Markdown into nodes, appended to parent.
+  function inline(src, parent) {
+    var buf = "";
+    function flush() { if (buf) { parent.appendChild(document.createTextNode(decode(buf))); buf = ""; } }
+    var i = 0;
+    while (i < src.length) {
+      var c = src[i];
+      if (c === "\\" && i + 1 < src.length) { buf += src[i + 1]; i += 2; continue; }
+      if (c === "\n") {
+        var hard = / {2}$/.test(buf);
+        buf = buf.replace(/ +$/, "");
+        flush();
+        parent.appendChild(hard ? el("br") : document.createTextNode(" "));
+        i++; continue;
+      }
+      if (c === "`") {
+        var end = src.indexOf("`", i + 1);
+        if (end > i) { flush(); parent.appendChild(el("code", "", decode(src.slice(i + 1, end)))); i = end + 1; continue; }
+      }
+      if (c === "*" && src[i + 1] === "*") {
+        var close = findClose(src, "**", i + 2);
+        if (close > 0) { flush(); var b = el("strong"); inline(src.slice(i + 2, close), b); parent.appendChild(b); i = close + 2; continue; }
+      }
+      if (c === "*") {
+        var e = findClose(src, "*", i + 1);
+        if (e > 0) { flush(); var em = el("em"); inline(src.slice(i + 1, e), em); parent.appendChild(em); i = e + 1; continue; }
+      }
+      if ((c === "!" && src[i + 1] === "[") || c === "[") {
+        var img = c === "!";
+        var link = parseLink(src, img ? i + 1 : i);
+        if (link) { flush(); parent.appendChild(img ? image(link) : anchor(link)); i = link.end; continue; }
+      }
+      buf += c; i++;
+    }
+    flush();
+  }
+  function findClose(src, mark, from) {
+    for (var j = from; j < src.length; j++) {
+      if (src[j] === "\\") { j++; continue; }
+      if (src.startsWith(mark, j)) return j;
+    }
+    return -1;
+  }
+  function parseLink(src, at) {
+    var close = findClose(src, "]", at + 1);
+    if (close < 0 || src[close + 1] !== "(") return null;
+    var end = src.indexOf(")", close + 2);
+    if (end < 0) return null;
+    return { text: src.slice(at + 1, close), url: src.slice(close + 2, end), end: end + 1 };
+  }
+  function image(link) {
+    if (!/^data:image\/svg\+xml[;,]/.test(link.url)) return el("span", "md-link", "[image: " + decode(link.text) + "]");
+    var n = el("img", "md-img");
+    var alt = el("span");
+    inline(link.text, alt);
+    n.alt = alt.textContent;
+    n.src = link.url;
+    return n;
+  }
+  function anchor(link) {
+    var m = /^\?tab=(\d+)$/.exec(link.url);
+    if (m) {
+      var btn = el("button", "md-tablink");
+      btn.type = "button";
+      inline(link.text, btn);
+      btn.addEventListener("click", function () { state.path = link.url; draw(); });
+      return btn;
+    }
+    if (/^https?:\/\//i.test(link.url)) {
+      var a = el("a");
+      a.href = link.url; a.rel = "noopener noreferrer";
+      inline(link.text, a);
+      return a;
+    }
+    var span = el("span", "md-link");
+    span.title = "realm path " + link.url;
+    inline(link.text, span);
+    return span;
+  }
+
+  function attrs(line) {
+    var out = {}, re = /([a-z]+)="([^"]*)"/g, m;
+    while ((m = re.exec(line))) out[m[1]] = decode(m[2]);
+    return out;
+  }
+  function form(exec, lines) {
+    var box = el("div", "md-form");
+    box.appendChild(el("span", "md-form-head", "gno-form · calls " + exec));
+    lines.forEach(function (l) {
+      var a = attrs(l);
+      if (/^\s*<gno-input name="id"/.test(l)) { box.appendChild(field(a.description || "id", "id " + (a.value || ""), true)); return; }
+      if (/^\s*<gno-input/.test(l)) { box.appendChild(field("text", a.value || a.placeholder || "", !a.value)); return; }
+      if (/^\s*<gno-select/.test(l)) { box.appendChild(field("option", (a.selected ? "● " : "○ ") + (a.value || ""), false)); }
+    });
+    box.appendChild(el("span", "md-submit", exec));
+    return box;
+  }
+  function field(name, value, muted) {
+    var f = el("div", "md-field");
+    f.appendChild(el("span", "md-field-name", name));
+    f.appendChild(el("span", "md-box" + (muted ? " placeholder" : ""), value));
+    return f;
+  }
+  function table(rows) {
+    var split = function (r) {
+      var cells = [], cur = "", s = r.trim().replace(/^\|/, "").replace(/\|$/, "");
+      for (var i = 0; i < s.length; i++) {
+        if (s[i] === "\\" && i + 1 < s.length) { cur += s[i] + s[i + 1]; i++; continue; }
+        if (s[i] === "|") { cells.push(cur.trim()); cur = ""; continue; }
+        cur += s[i];
+      }
+      cells.push(cur.trim());
+      return cells;
+    };
+    var box = el("div", "md-table-box"), t = el("table", "md-table"), head = el("thead"), body = el("tbody"), tr = el("tr");
+    split(rows[0]).forEach(function (c) { var th = el("th"); th.scope = "col"; inline(c, th); tr.appendChild(th); });
+    head.appendChild(tr);
+    rows.slice(2).forEach(function (r) {
+      var row = el("tr");
+      split(r).forEach(function (c) { var td = el("td"); inline(c, td); row.appendChild(td); });
+      body.appendChild(row);
+    });
+    t.appendChild(head); t.appendChild(body); box.appendChild(t);
+    return box;
+  }
+  function quote(lines) {
+    var body = lines.map(function (l) { return l.replace(/^> ?/, ""); });
+    var kind = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$/.exec(body[0]);
+    var box = el("div", kind ? "md-alert " + kind[1].toLowerCase() : "md-quote");
+    if (kind) { box.appendChild(el("span", "md-alert-title", kind[1].charAt(0) + kind[1].slice(1).toLowerCase())); body = body.slice(1); }
+    blocks(body, 0, null, box);
+    return box;
+  }
+
+  var STARTS = /^(#{1,6} |<gno-|<\/gno-|> |>$|\| |- |---$|```)/;
+  // blocks parses lines from i until a line in stop, into parent; it
+  // returns where it stopped.
+  function blocks(lines, i, stop, parent) {
+    while (i < lines.length) {
+      var line = lines[i];
+      if (stop && stop.indexOf(line) >= 0) return i;
+      if (line.trim() === "") { i++; continue; }
+      var h = /^(#{1,6}) (.*)$/.exec(line);
+      if (h) { var hn = el("p", "md-h md-h" + h[1].length); inline(h[2], hn); parent.appendChild(hn); i++; continue; }
+      if (line === "<gno-columns>") {
+        var cols = el("div", "md-columns");
+        i++;
+        while (i < lines.length && lines[i] !== "</gno-columns>") {
+          var col = el("div", "md-col");
+          i = blocks(lines, i, ["<gno-columns-sep />", "</gno-columns>"], col);
+          cols.appendChild(col);
+          if (lines[i] === "<gno-columns-sep />") i++;
+        }
+        parent.appendChild(cols); i++; continue;
+      }
+      if (line === "<gno-frame>") {
+        var fr = el("div", "md-frame");
+        i = blocks(lines, i + 1, ["</gno-frame>"], fr);
+        parent.appendChild(fr); i++; continue;
+      }
+      var fm = /^<gno-form exec="(\w+)">$/.exec(line);
+      if (fm) {
+        var body = [];
+        for (i++; i < lines.length && lines[i] !== "</gno-form>"; i++) body.push(lines[i]);
+        parent.appendChild(form(fm[1], body)); i++; continue;
+      }
+      if (line.startsWith("```")) {
+        var code = [];
+        for (i++; i < lines.length && !lines[i].startsWith("```"); i++) code.push(lines[i]);
+        parent.appendChild(el("pre", "code", code.join("\n"))); i++; continue;
+      }
+      if (line === "---") { parent.appendChild(el("hr")); i++; continue; }
+      if (/^>( |$)/.test(line)) {
+        var q = [];
+        while (i < lines.length && /^>( |$)/.test(lines[i])) q.push(lines[i++]);
+        parent.appendChild(quote(q)); continue;
+      }
+      if (line.startsWith("| ")) {
+        var rows = [];
+        while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
+        parent.appendChild(table(rows)); continue;
+      }
+      if (line.startsWith("- ")) {
+        var ul = el("ul");
+        while (i < lines.length && lines[i].startsWith("- ")) { var li = el("li"); inline(lines[i++].slice(2), li); ul.appendChild(li); }
+        parent.appendChild(ul); continue;
+      }
+      var para = [line];
+      for (i++; i < lines.length && lines[i].trim() !== "" && !STARTS.test(lines[i]) && !(stop && stop.indexOf(lines[i]) >= 0); i++) para.push(lines[i]);
+      var p = el("p");
+      inline(para.join("\n"), p);
+      parent.appendChild(p);
+    }
+    return i;
+  }
+
+  // ---- Page state ----------------------------------------------------
+  function view() {
+    var views = frame().views;
+    for (var k = 0; k < views.length; k++) if (views[k].path === state.path) return views[k];
+    state.path = "";
+    return views[0];
+  }
+
+  function drawSource() {
+    var p = program(), f = frame(), pre = $("source");
+    var text = p.chunks.slice(0, state.frame + 1).join("");
+    var mark = el("mark", "", text.slice(f.start));
+    pre.replaceChildren(document.createTextNode(text.slice(0, f.start)), mark);
+    if (!f.ended) pre.appendChild(el("span", "caret"));
+    pre.scrollTop = Math.max(0, mark.offsetTop - pre.offsetTop - pre.clientHeight / 2);
+  }
+
+  function drawTx() {
+    var p = program(), list = $("txlog");
+    list.replaceChildren();
+    p.frames.forEach(function (f, i) {
+      var li = el("li"), b = el("button", "tx" + (i > state.frame ? " future" : ""));
+      b.type = "button";
+      if (i === state.frame) b.setAttribute("aria-current", "step");
+      b.appendChild(el("span", "tx-height", pad(f.height)));
+      b.appendChild(el("span", "sr-only", " Append, "));
+      var chunk = el("span", "tx-chunk", p.chunks[i].replace(/\n/g, "⏎ "));
+      chunk.setAttribute("aria-hidden", "true");
+      b.appendChild(chunk);
+      b.appendChild(el("span", "tx-bytes", f.bytes + " B"));
+      b.appendChild(el("span", "sr-only", i > state.frame ? ", not landed yet" : ", landed"));
+      b.addEventListener("click", function () { stop(); state.frame = i; draw(); });
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+    var last = p.frames[p.frames.length - 1];
+    var end = el("li", "tx-end", state.frame === p.frames.length - 1 ? "then End · stream complete · " + last.total + " B" : "End not sent yet");
+    list.appendChild(end);
+  }
+
+  function draw() {
+    var p = program(), f = frame(), v = view(), n = p.frames.length;
+    drawSource();
+    $("origin").textContent = p.origin;
+    $("markdown").textContent = v.markdown;
+    $("render-path").textContent = "Render(\"" + v.path + "\")";
+    var preview = $("preview");
+    preview.replaceChildren();
+    blocks(v.markdown.split("\n"), 0, null, preview);
+    var h = $("ticker-height");
+    h.textContent = pad(f.height);
+    h.classList.remove("tick"); void h.offsetWidth; h.classList.add("tick");
+    $("ticker-tx").textContent = "Append · " + f.bytes + " B" + (f.ended ? " · End" : "");
+    $("ticker-state").textContent = state.playing ? "Streaming" : f.ended ? "Stream ended" : "Paused";
+    $("live-dot").classList.toggle("on", state.playing);
+    $("progress").textContent = "Chunk " + f.height + " of " + n + " · " + f.elements + " components drawn" +
+      (f.problems ? " · " + f.problems + " problem(s) shown" : "") + " · " + (f.ended ? "stream ended" : "streaming");
+    $("progress-bar").max = n;
+    $("progress-bar").value = f.height;
+    $("play").textContent = state.playing ? "Pause" : f.ended ? "Replay" : "Play";
+    $("step").disabled = f.ended;
+    $("panel-preview").setAttribute("aria-busy", state.playing ? "true" : "false");
+    drawTx();
+  }
+
+  function stop() { state.playing = false; clearTimeout(state.timer); }
+  function tick() {
+    if (state.frame >= program().frames.length - 1) { stop(); draw(); return; }
+    state.frame++;
+    draw();
+    state.timer = setTimeout(tick, STEP_MS);
+  }
+  $("play").addEventListener("click", function () {
+    if (state.playing) { stop(); draw(); return; }
+    if (frame().ended) state.frame = 0;
+    state.playing = true;
+    draw();
+    state.timer = setTimeout(tick, STEP_MS);
+  });
+  $("step").addEventListener("click", function () {
+    stop();
+    if (state.frame < program().frames.length - 1) state.frame++;
+    draw();
+  });
+  $("reset").addEventListener("click", function () { stop(); state.frame = 0; state.path = ""; draw(); });
+  $("program").addEventListener("change", function (e) {
+    stop();
+    state.prog = Number(e.target.value);
+    state.frame = program().frames.length - 1;
+    state.path = "";
+    draw();
+  });
+
+  // Tabs: arrow keys move between them (WAI-ARIA tabs pattern).
+  var tabs = [$("tab-md"), $("tab-preview")];
+  function select(t) {
+    tabs.forEach(function (x) {
+      var on = x === t;
+      x.setAttribute("aria-selected", on ? "true" : "false");
+      x.tabIndex = on ? 0 : -1;
+      $(x.getAttribute("aria-controls")).hidden = !on;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { select(t); });
+    t.addEventListener("keydown", function (e) {
+      var next = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (e.key === "Home") next = -i;
+      if (e.key === "End") next = tabs.length - 1 - i;
+      if (!next && e.key !== "Home") return;
+      e.preventDefault();
+      var to = tabs[(i + next + tabs.length) % tabs.length];
+      select(to); to.focus();
+    });
+  });
+
+  state.frame = program().frames.length - 1;
+  draw();
+})();
+</script>
+</body>
+</html>

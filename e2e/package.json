@@ -1,0 +1,14 @@
+{
+  "name": "gnoframe-playground-e2e",
+  "private": true,
+  "description": "Browser checks for the Gnoframe playground page (docs/playground/index.html).",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "shots": "node shots.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.64.1"
+  },
+  "packageManager": "pnpm@10.34.9"
+}
