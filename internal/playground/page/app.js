@@ -22,11 +22,15 @@
   // inline turns one run of Markdown into nodes, appended to parent.
   function inline(src, parent) {
     var buf = "";
-    function flush() { if (buf) { parent.appendChild(document.createTextNode(decode(buf))); buf = ""; } }
+    function flush() { if (buf) { parent.appendChild(document.createTextNode(buf)); buf = ""; } }
     var i = 0;
     while (i < src.length) {
       var c = src[i];
       if (c === "\\" && i + 1 < src.length) { buf += src[i + 1]; i += 2; continue; }
+      if (c === "&") {
+        var ent = /^&(lt|gt|amp|quot);/.exec(src.slice(i, i + 6));
+        if (ent) { buf += ENTITIES[ent[0]]; i += ent[0].length; continue; }
+      }
       if (c === "\n") {
         var hard = / {2}$/.test(buf);
         buf = buf.replace(/ +$/, "");
@@ -84,7 +88,7 @@
       var btn = el("button", "md-tablink");
       btn.type = "button";
       inline(link.text, btn);
-      btn.addEventListener("click", function () { state.path = link.url; draw(); });
+      btn.addEventListener("click", function () { state.path = link.url; draw(); $("panel-preview").focus(); });
       return btn;
     }
     if (/^https?:\/\//i.test(link.url)) {
@@ -106,12 +110,20 @@
   }
   function form(exec, lines) {
     var box = el("div", "md-form");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Form preview, not interactive: calls " + exec);
     box.appendChild(el("span", "md-form-head", "gno-form · calls " + exec));
     lines.forEach(function (l) {
       var a = attrs(l);
       if (/^\s*<gno-input name="id"/.test(l)) { box.appendChild(field(a.description || "id", "id " + (a.value || ""), true)); return; }
       if (/^\s*<gno-input/.test(l)) { box.appendChild(field("text", a.value || a.placeholder || "", !a.value)); return; }
-      if (/^\s*<gno-select/.test(l)) { box.appendChild(field("option", (a.selected ? "● " : "○ ") + (a.value || ""), false)); }
+      if (/^\s*<gno-select/.test(l)) {
+        var opt = field("option", a.value || "", false), box2 = opt.lastChild, dot = el("span", "", a.selected ? "● " : "○ ");
+        dot.setAttribute("aria-hidden", "true");
+        box2.insertBefore(dot, box2.firstChild);
+        if (a.selected) box2.appendChild(el("span", "sr-only", " (selected)"));
+        box.appendChild(opt);
+      }
     });
     box.appendChild(el("span", "md-submit", exec));
     return box;
@@ -142,6 +154,9 @@
       body.appendChild(row);
     });
     t.appendChild(head); t.appendChild(body); box.appendChild(t);
+    box.tabIndex = 0;
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", "Table from the page, scrolls sideways");
     return box;
   }
   function quote(lines) {
@@ -162,7 +177,13 @@
       if (stop && stop.indexOf(line) >= 0) return i;
       if (line.trim() === "") { i++; continue; }
       var h = /^(#{1,6}) (.*)$/.exec(line);
-      if (h) { var hn = el("p", "md-h md-h" + h[1].length); inline(h[2], hn); parent.appendChild(hn); i++; continue; }
+      if (h) {
+        // Offset below the page's h1 and the pane's h2.
+        var hn = el("p", "md-h md-h" + h[1].length);
+        hn.setAttribute("role", "heading");
+        hn.setAttribute("aria-level", String(Math.min(h[1].length + 2, 6)));
+        inline(h[2], hn); parent.appendChild(hn); i++; continue;
+      }
       if (line === "<gno-columns>") {
         var cols = el("div", "md-columns");
         i++;
@@ -225,37 +246,58 @@
 
   function drawSource() {
     var p = program(), f = frame(), pre = $("source");
-    var text = p.chunks.slice(0, state.frame + 1).join("");
-    var mark = el("mark", "", text.slice(f.start));
-    pre.replaceChildren(document.createTextNode(text.slice(0, f.start)), mark);
+    // Offsets in UTF-16 units: frame.start counts bytes.
+    var before = p.chunks.slice(0, state.frame).join("");
+    var mark = el("mark", "", p.chunks[state.frame]);
+    pre.replaceChildren(document.createTextNode(before), mark);
     if (!f.ended) pre.appendChild(el("span", "caret"));
     pre.scrollTop = Math.max(0, mark.offsetTop - pre.offsetTop - pre.clientHeight / 2);
   }
 
-  function drawTx() {
+  // buildTx makes the log once per program; drawTx only updates it, so a
+  // focused entry keeps its focus.
+  var txProg = -1;
+  function buildTx() {
     var p = program(), list = $("txlog");
     list.replaceChildren();
     p.frames.forEach(function (f, i) {
-      var li = el("li"), b = el("button", "tx" + (i > state.frame ? " future" : ""));
+      var li = el("li"), b = el("button", "tx");
       b.type = "button";
-      if (i === state.frame) b.setAttribute("aria-current", "step");
       b.appendChild(el("span", "tx-height", pad(f.height)));
       b.appendChild(el("span", "sr-only", " Append, "));
       var chunk = el("span", "tx-chunk", p.chunks[i].replace(/\n/g, "⏎ "));
       chunk.setAttribute("aria-hidden", "true");
       b.appendChild(chunk);
       b.appendChild(el("span", "tx-bytes", f.bytes + " B"));
-      b.appendChild(el("span", "sr-only", i > state.frame ? ", not landed yet" : ", landed"));
-      b.addEventListener("click", function () { stop(); state.frame = i; draw(); });
+      b.appendChild(el("span", "sr-only tx-state", ""));
+      b.addEventListener("click", function () { stop(); state.frame = i; draw(true); });
       li.appendChild(b);
       list.appendChild(li);
     });
+    list.appendChild(el("li", "tx-end"));
+    txProg = state.prog;
+  }
+  function drawTx() {
+    if (txProg !== state.prog) buildTx();
+    var p = program(), list = $("txlog"), items = list.children, current = null;
+    for (var i = 0; i < p.frames.length; i++) {
+      var b = items[i].firstChild, future = i > state.frame;
+      b.classList.toggle("future", future);
+      b.querySelector(".tx-state").textContent = future ? ", not landed yet" : ", landed";
+      if (i === state.frame) { b.setAttribute("aria-current", "step"); current = b; } else b.removeAttribute("aria-current");
+    }
     var last = p.frames[p.frames.length - 1];
-    var end = el("li", "tx-end", state.frame === p.frames.length - 1 ? "then End · stream complete · " + last.total + " B" : "End not sent yet");
-    list.appendChild(end);
+    items[p.frames.length].textContent = state.frame === p.frames.length - 1 ? "then End · stream complete · " + last.total + " B" : "End not sent yet";
+    // Keep the current entry in view inside the list, without moving the page.
+    if (current && list.scrollHeight > list.clientHeight) {
+      var top = current.offsetTop - list.offsetTop;
+      if (top < list.scrollTop || top + current.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top - list.clientHeight / 2;
+    }
   }
 
-  function draw() {
+  // announce says the state in the live region: on every manual change,
+  // but during Play only when it starts, pauses or ends.
+  function draw(announce) {
     var p = program(), f = frame(), v = view(), n = p.frames.length;
     drawSource();
     $("origin").textContent = p.origin;
@@ -270,42 +312,44 @@
     $("ticker-tx").textContent = "Append · " + f.bytes + " B" + (f.ended ? " · End" : "");
     $("ticker-state").textContent = state.playing ? "Streaming" : f.ended ? "Stream ended" : "Paused";
     $("live-dot").classList.toggle("on", state.playing);
-    $("progress").textContent = "Chunk " + f.height + " of " + n + " · " + f.elements + " components drawn" +
+    var status = "Chunk " + f.height + " of " + n + " · " + f.elements + " components drawn" +
       (f.problems ? " · " + f.problems + " problem(s) shown" : "") + " · " + (f.ended ? "stream ended" : "streaming");
+    $("progress").textContent = status;
+    if (announce) $("announce").textContent = p.title + ": " + (state.playing ? "playing, " : "") + status;
     $("progress-bar").max = n;
     $("progress-bar").value = f.height;
     $("play").textContent = state.playing ? "Pause" : f.ended ? "Replay" : "Play";
+    if (f.ended && document.activeElement === $("step")) $("play").focus();
     $("step").disabled = f.ended;
-    $("panel-preview").setAttribute("aria-busy", state.playing ? "true" : "false");
     drawTx();
   }
 
   function stop() { state.playing = false; clearTimeout(state.timer); }
   function tick() {
-    if (state.frame >= program().frames.length - 1) { stop(); draw(); return; }
+    if (state.frame >= program().frames.length - 1) { stop(); draw(true); return; }
     state.frame++;
-    draw();
+    draw(frame().ended);
     state.timer = setTimeout(tick, STEP_MS);
   }
   $("play").addEventListener("click", function () {
-    if (state.playing) { stop(); draw(); return; }
+    if (state.playing) { stop(); draw(true); return; }
     if (frame().ended) state.frame = 0;
     state.playing = true;
-    draw();
+    draw(true);
     state.timer = setTimeout(tick, STEP_MS);
   });
   $("step").addEventListener("click", function () {
     stop();
     if (state.frame < program().frames.length - 1) state.frame++;
-    draw();
+    draw(true);
   });
-  $("reset").addEventListener("click", function () { stop(); state.frame = 0; state.path = ""; draw(); });
+  $("reset").addEventListener("click", function () { stop(); state.frame = 0; state.path = ""; draw(true); });
   $("program").addEventListener("change", function (e) {
     stop();
     state.prog = Number(e.target.value);
     state.frame = program().frames.length - 1;
     state.path = "";
-    draw();
+    draw(true);
   });
 
   // Tabs: arrow keys move between them (WAI-ARIA tabs pattern).

@@ -91,8 +91,9 @@ func functions(name string, args *openui.Map) (openui.Value, string) {
 
 // Render is the realm's Render for a visitor (path "" or "?tab=N"), after
 // the given chunks were appended (and End called, when ended). It mirrors
-// Render in gno/r/gnoframe/frame/frame.gno line for line; realm_test.go
-// checks the realm still uses the same strings.
+// Render in gno/r/gnoframe/frame/frame.gno line for line;
+// TestRenderMirrorsTheRealmSource checks the realm still uses the same
+// strings, and the gnodev golden files check the finished page.
 func Render(chunks []string, ended bool, query map[string]string) (string, *openui.Runtime) {
 	size := 0
 	for _, c := range chunks {

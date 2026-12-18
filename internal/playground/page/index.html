@@ -11,7 +11,7 @@
 <style>{{.CSS}}</style>
 </head>
 <body>
-<a class="skip" href="#controls">Skip to the playground</a>
+<a class="skip" href="#main">Skip to the playground</a>
 <header class="nav">
   <div class="wrap nav-row">
     <p class="brand"><span class="mark" aria-hidden="true"></span>gnoframe <span class="brand-sub">playground</span></p>
@@ -40,8 +40,8 @@
   </div>
 </section>
 
-<main class="wrap" id="main">
-  <section class="controls" id="controls" aria-label="Stream controls" tabindex="-1">
+<main class="wrap" id="main" tabindex="-1">
+  <section class="controls" id="controls" aria-label="Stream controls">
     <div class="control-field">
       <label for="program">Program</label>
       <select id="program">{{range $i, $p := .Programs}}<option value="{{$i}}">{{$p.Title}}</option>{{end}}</select>
@@ -52,7 +52,8 @@
       <button type="button" class="btn" id="reset">Reset</button>
     </div>
     <div class="progress-box">
-      <p id="progress" class="progress-text" aria-live="polite" aria-atomic="true">{{with $last := lastFrame (index .Programs 0)}}Chunk {{$last.Height}} of {{$last.Height}} · {{$last.Elements}} components drawn · stream ended{{end}}</p>
+      <p id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+      <p id="progress" class="progress-text">{{with $last := lastFrame (index .Programs 0)}}Chunk {{$last.Height}} of {{$last.Height}} · {{$last.Elements}} components drawn · stream ended{{end}}</p>
       <progress id="progress-bar" max="{{len (index .Programs 0).Chunks}}" value="{{len (index .Programs 0).Chunks}}" aria-label="Chunks landed"></progress>
     </div>
   </section>
@@ -63,8 +64,8 @@
         <h2 id="source-title">OpenUI Lang source</h2>
         <p class="pane-meta" id="origin">{{(index .Programs 0).Origin}}</p>
       </div>
-      <pre class="code" id="source" tabindex="0" aria-label="OpenUI Lang source so far; the last chunk is marked">{{range (index .Programs 0).Chunks}}{{.}}{{end}}</pre>
-      <p class="legend"><span class="legend-mark" aria-hidden="true"></span>Marked: the chunk that just landed</p>
+      <pre class="code" id="source" tabindex="0" role="region" aria-labelledby="source-title" aria-describedby="source-legend">{{range (index .Programs 0).Chunks}}{{.}}{{end}}</pre>
+      <p class="legend" id="source-legend"><span class="legend-mark" aria-hidden="true"></span>Marked: the chunk that just landed</p>
     </section>
 
     <section class="pane pane-output" aria-labelledby="output-title">
@@ -79,7 +80,7 @@
       <div class="panel" id="panel-md" role="tabpanel" aria-labelledby="tab-md" tabindex="0">
         <pre class="code md" id="markdown">{{with lastFrame (index .Programs 0)}}{{(index .Views 0).Markdown}}{{end}}</pre>
       </div>
-      <div class="panel" id="panel-preview" role="tabpanel" aria-labelledby="tab-preview" tabindex="0" hidden>
+      <div class="panel" id="panel-preview" role="tabpanel" aria-labelledby="tab-preview" tabindex="-1" hidden>
         <p class="preview-note">Approximate preview of the Markdown subset gnomd emits; gnoweb draws the real page.</p>
         <div class="preview" id="preview"></div>
       </div>
@@ -98,6 +99,7 @@
         <h2 id="coverage-title">Spec coverage</h2>
         <p class="pane-meta">{{.Score.Line}} · computed by the conformance runner while this page was built</p>
       </div>
+      <p class="scroll-hint">Swipe the table sideways for the sample output and status.</p>
       <div class="table-box" role="region" aria-labelledby="coverage-caption" tabindex="0">
         <table class="coverage">
           <caption id="coverage-caption">Every component in Gnoframe's library, what gnomd draws for it, and gnomd's real output for a one-line sample</caption>

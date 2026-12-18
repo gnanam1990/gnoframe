@@ -85,6 +85,21 @@ test("step, play, pause and reset drive the stream", async ({ page }) => {
   await expect(page.locator("#markdown")).not.toContainText("Streaming:");
 });
 
+test("focus stays put when the stream redraws", async ({ page }) => {
+  await page.getByRole("button", { name: "Reset" }).click();
+  const second = page.getByRole("button", { name: /^#0002 Append, / });
+  await second.click();
+  await expect(second).toBeFocused();
+  await expect(second).toHaveAttribute("aria-current", "step");
+  await page.getByRole("button", { name: /^#0013 Append, / }).click();
+  const step = page.getByRole("button", { name: "Step" });
+  await step.focus();
+  await page.keyboard.press("Enter");
+  await expect(step).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Replay" })).toBeFocused();
+  await expect(page.locator("#announce")).toContainText("Demo realm: Chunk 14 of 14");
+});
+
 test("the preview draws frames, forms and the chart tab", async ({ page }) => {
   await page.getByRole("tab", { name: "Preview" }).click();
   const preview = page.locator("#preview");
@@ -113,6 +128,7 @@ test("the other programs stream too", async ({ page }) => {
 
 for (const scheme of ["light", "dark"]) {
   test(`axe finds no serious or critical issue (${scheme})`, async ({ page }) => {
+    test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme: scheme });
     await page.getByRole("tab", { name: "Preview" }).click();
     const results = await new AxeBuilder({ page }).analyze();

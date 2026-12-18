@@ -139,13 +139,13 @@ main { padding-top: var(--space-5); padding-bottom: var(--space-7); }
   display: grid; gap: var(--space-3); grid-template-columns: 1fr; align-items: end;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-4);
 }
-.controls:focus { outline: none; }
+main:focus { outline: none; }
 @media (min-width: 768px) { .controls { grid-template-columns: minmax(200px, 260px) auto 1fr; } }
 .control-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 select {
   min-height: var(--target); width: 100%; padding: 0 var(--space-3); font: inherit; color: var(--text);
-  background: var(--stone); border: 1px solid var(--line); border-radius: var(--radius-control);
+  background: var(--stone); border: 1px solid var(--muted); border-radius: var(--radius-control);
 }
 .buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
 @media (min-width: 768px) { .buttons { display: flex; } }
@@ -233,6 +233,7 @@ progress::-moz-progress-bar { background: var(--text); }
   font: inherit; color: inherit; background: none; border: 0; padding: 0; min-height: 24px; cursor: pointer;
   text-decoration: underline; text-underline-offset: 3px;
 }
+@media (pointer: coarse) { .md-tablink { min-height: var(--target); min-width: var(--target); padding: 0 var(--space-1); } }
 .md-link { text-decoration: underline dotted; text-underline-offset: 3px; }
 .md-form { border: 1px dashed var(--line); border-radius: var(--radius-control); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
 .md-form-head { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -272,13 +273,11 @@ progress::-moz-progress-bar { background: var(--text); }
 .icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .limit { display: block; margin-top: var(--space-1); font-size: 13px; color: var(--muted); min-width: 16ch; }
 @media (max-width: 767px) {
-  .coverage thead { display: none; }
-  .coverage caption { display: block; }
-  .coverage, .coverage tbody, .coverage tr, .coverage th, .coverage td { display: block; width: 100%; }
-  .coverage tr { padding: var(--space-2) 0; border-top: 1px solid var(--line); }
-  .coverage th, .coverage td { border-top: 0; padding: var(--space-1) var(--space-3); }
-  .sample { max-width: none; }
+  /* Phones: the table keeps its semantics and scrolls inside its box. */
+  .coverage { min-width: 640px; }
 }
+.scroll-hint { margin: 0; font-size: 13px; color: var(--muted); }
+@media (min-width: 768px) { .scroll-hint { display: none; } }
 
 .notes { margin-top: var(--space-6); max-width: 80ch; }
 .notes h2 { font-size: 18px; }
@@ -290,6 +289,10 @@ progress::-moz-progress-bar { background: var(--text); }
 @media (max-width: 767px) {
   .pane-source .code, .panel { height: 340px; }
   .txlog { max-height: 360px; }
+}
+@media (forced-colors: active) {
+  .code mark, .legend-mark { border-left: 3px solid Highlight; box-shadow: none; }
+  .live-dot, .mark { border: 1px solid CanvasText; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; }
