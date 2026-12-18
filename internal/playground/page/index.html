@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src '{{.ScriptHash}}'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Gnoframe playground: OpenUI Lang streamed into a gno.land realm, chunk by chunk, beside the exact gno.land Markdown its Render returns.">
+<title>Gnoframe playground · OpenUI Lang to gno.land Markdown</title>
+<style>{{.CSS}}</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the playground</a>
+<header class="nav">
+  <div class="wrap nav-row">
+    <p class="brand"><span class="mark" aria-hidden="true"></span>gnoframe <span class="brand-sub">playground</span></p>
+    <p class="nav-meta">OpenUI Lang renderer for gno.land realms · Burn The Chat, Renderer track</p>
+  </div>
+</header>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <p class="overline">OpenUI Lang → gno.land Markdown</p>
+      <h1 id="hero-title">A Gno realm draws OpenUI Lang after every Append.</h1>
+      <p class="lede">Each chunk on the left is one <code>Append</code> transaction to <code>gno.land/r/gnoframe/frame</code>. The right pane is the exact string the realm's <code>Render("")</code> returns at that point, drawn by the same openui and gnomd code the realm runs.</p>
+      <p class="mode"><span class="badge">Replay</span> Built by <code>go run ./cmd/playground</code> from this repository. No chain, no model, no network.</p>
+    </div>
+    <div class="ticker" aria-hidden="true">
+      <p class="ticker-label"><span class="live-dot" id="live-dot"></span><span id="ticker-state">Stream ended</span></p>
+      <p class="ticker-height" id="ticker-height">#0000</p>
+      <p class="ticker-tx" id="ticker-tx">Append · 0 B</p>
+    </div>
+    <ul class="stats" aria-label="Conformance and coverage">
+      <li class="stat"><span class="stat-label">Level 1 · parse and stream</span><span class="stat-value">{{.Score.L1Pass}}/{{.Score.L1Total}}</span><span class="stat-note">OpenUI fixtures passed</span></li>
+      <li class="stat"><span class="stat-label">Level 2 · clicks and typing</span><span class="stat-value">{{.Score.L2Pass}}/{{.Score.L2Total}}</span><span class="stat-note">replayed on a running page</span></li>
+      <li class="stat"><span class="stat-label">Components drawn</span><span class="stat-value">{{len .Coverage}}/{{len .Coverage}}</span><span class="stat-note">{{.Full}} with no known limit</span></li>
+    </ul>
+  </div>
+</section>
+
+<main class="wrap" id="main" tabindex="-1">
+  <section class="controls" id="controls" aria-label="Stream controls">
+    <div class="control-field">
+      <label for="program">Program</label>
+      <select id="program">{{range $i, $p := .Programs}}<option value="{{$i}}">{{$p.Title}}</option>{{end}}</select>
+    </div>
+    <div class="buttons">
+      <button type="button" class="btn primary" id="play">Play</button>
+      <button type="button" class="btn" id="step">Step</button>
+      <button type="button" class="btn" id="reset">Reset</button>
+    </div>
+    <div class="progress-box">
+      <p id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+      <p id="progress" class="progress-text">{{with $last := lastFrame (index .Programs 0)}}Chunk {{$last.Height}} of {{$last.Height}} · {{$last.Elements}} components drawn · stream ended{{end}}</p>
+      <progress id="progress-bar" max="{{len (index .Programs 0).Chunks}}" value="{{len (index .Programs 0).Chunks}}" aria-label="Chunks landed"></progress>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="pane pane-source" aria-labelledby="source-title">
+      <div class="pane-head">
+        <h2 id="source-title">OpenUI Lang source</h2>
+        <p class="pane-meta" id="origin">{{(index .Programs 0).Origin}}</p>
+      </div>
+      <pre class="code" id="source" tabindex="0" role="region" aria-labelledby="source-title" aria-describedby="source-legend">{{range (index .Programs 0).Chunks}}{{.}}{{end}}</pre>
+      <p class="legend" id="source-legend"><span class="legend-mark" aria-hidden="true"></span>Marked: the chunk that just landed</p>
+    </section>
+
+    <section class="pane pane-output" aria-labelledby="output-title">
+      <div class="pane-head">
+        <h2 id="output-title">Render output</h2>
+        <p class="pane-meta"><code id="render-path">Render("")</code></p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Output format">
+        <button type="button" role="tab" id="tab-md" aria-controls="panel-md" aria-selected="true">gno.land Markdown</button>
+        <button type="button" role="tab" id="tab-preview" aria-controls="panel-preview" aria-selected="false" tabindex="-1">Preview</button>
+      </div>
+      <div class="panel" id="panel-md" role="tabpanel" aria-labelledby="tab-md" tabindex="0">
+        <pre class="code md" id="markdown">{{with lastFrame (index .Programs 0)}}{{(index .Views 0).Markdown}}{{end}}</pre>
+      </div>
+      <div class="panel" id="panel-preview" role="tabpanel" aria-labelledby="tab-preview" tabindex="-1" hidden>
+        <p class="preview-note">Approximate preview of the Markdown subset gnomd emits; gnoweb draws the real page.</p>
+        <div class="preview" id="preview"></div>
+      </div>
+    </section>
+
+    <section class="pane pane-tx" aria-labelledby="tx-title">
+      <div class="pane-head">
+        <h2 id="tx-title">Transaction log</h2>
+        <p class="pane-meta">One Append per chunk, then End. Heights count this stream only.</p>
+      </div>
+      <ol class="txlog" id="txlog">{{range (index .Programs 0).Frames}}<li><span class="tx-height">#{{printf "%04d" .Height}}</span> Append · {{.Bytes}} B</li>{{end}}</ol>
+    </section>
+
+    <section class="pane pane-coverage" aria-labelledby="coverage-title">
+      <div class="pane-head">
+        <h2 id="coverage-title">Spec coverage</h2>
+        <p class="pane-meta">{{.Score.Line}} · computed by the conformance runner while this page was built</p>
+      </div>
+      <p class="scroll-hint">Swipe the table sideways for the sample output and status.</p>
+      <div class="table-box" role="region" aria-labelledby="coverage-caption" tabindex="0">
+        <table class="coverage">
+          <caption id="coverage-caption">Every component in Gnoframe's library, what gnomd draws for it, and gnomd's real output for a one-line sample</caption>
+          <thead>
+            <tr><th scope="col">Component</th><th scope="col">gno.land Markdown</th><th scope="col">Sample output</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            {{range .Coverage}}<tr>
+              <th scope="row"><code>{{.Component}}</code></th>
+              <td>{{.Becomes}}</td>
+              <td><code class="sample">{{.Sample}}</code></td>
+              <td>{{if .Full}}<span class="status status-full"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Full</span>{{else}}<span class="status status-limited"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v6M8 12v1"/></svg>Limited</span><span class="limit">{{.Limit}}</span>{{end}}</td>
+            </tr>{{end}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">What this page is, honestly</h2>
+    <ul>
+      <li>The Markdown is real: it is the realm's <code>Render("")</code>, computed by the Go copy of the Gno packages (<code>tools/gnosync</code> keeps the copies equal). The realm page itself is mirrored in <code>internal/playground</code>.</li>
+      <li>The preview is approximate. gnoweb, gno.land's own site, draws columns, frames, alerts and forms its own way.</li>
+      <li>Heights count the Appends of this replay, not blocks on a real chain. Gnoframe has run only in <code>gno test</code> and a local gnodev.</li>
+      <li>Forms in the preview are drawn, not sent: on gno.land each button and input is its own <code>Click</code> or <code>Type</code> transaction.</li>
+    </ul>
+    <p>Rebuild it: <code>go run ./cmd/playground</code> writes <code>docs/playground/index.html</code>; <code>-serve 127.0.0.1:8090</code> serves it locally.</p>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap"><p>Gnoframe · MIT · an OpenUI Lang renderer for <a href="https://gno.land">gno.land</a> realms. Source: <a href="https://github.com/gnanam1990/gnoframe">github.com/gnanam1990/gnoframe</a>.</p></div>
+</footer>
+<script type="application/json" id="playground-data">{{.JSON}}</script>
+<script>{{.JS}}</script>
+</body>
+</html>

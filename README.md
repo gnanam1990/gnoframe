@@ -1,5 +1,9 @@
 # Gnoframe
 
+![The Gnoframe playground: OpenUI Lang streaming in on the left, the realm's gno.land Markdown on the right](docs/ui/after/hero.jpg)
+
+*The playground, mid-stream: chunk 10 of 14 of the demo realm's program has landed, and the right pane shows what the realm's `Render` draws at that point.*
+
 Gnoframe is an [OpenUI Lang](https://github.com/thesysdev/openui) renderer
 for [gno.land](https://gno.land) realms. A model (or a person) streams OpenUI
 Lang into a realm a chunk at a time. The realm's `Render(path)` draws it as
@@ -8,6 +12,28 @@ call the realm. Each visitor's `$state` lives in realm storage under their
 address.
 
 It is a Renderer-track entry for the OpenUI "Burn The Chat" buildathon.
+
+## Try the playground
+
+```sh
+go run ./cmd/playground                        # writes docs/playground/index.html
+go run ./cmd/playground -serve 127.0.0.1:8090  # or serve it locally
+```
+
+Open `docs/playground/index.html` in a browser (it is one self-contained
+file: no network). Press Play or Step to stream a program a chunk at a time.
+Each chunk is one `Append`. The source pane marks the chunk that just landed.
+The output pane shows the exact string the realm's `Render("")` returns at
+that point, and an approximate preview of it; gnoweb draws the real page.
+The coverage table and the Level 1 and Level 2 scores are computed when the
+page is built, by the same conformance runner as below.
+
+The page streams three programs: the demo realm's own chunks (read from
+`demo.gno`), OpenUI's streaming worked example, and a component tour. Its
+Markdown is the Go copy of the realm's code. The demo's finished page is
+checked byte for byte against the realm's `Render` from a local gnodev. The
+browser checks live in `e2e/` (`pnpm install && pnpm test:e2e`, after
+building the page).
 
 ## Conformance
 
@@ -209,6 +235,11 @@ These are honest limits of this build, not plans.
 - **Close, not exact.** `@Sort` compares text with a simplified Unicode
   collation, and the `url` validation rule checks a scheme and a host rather
   than the full WHATWG parser. Both pass the fixtures.
+- **The playground is a replay.** It runs the Go copy of the code, not the
+  Gno VM, and its block heights count its own Appends. Its preview only
+  approximates gnoweb, and its forms are drawn, not sent. It mirrors the
+  realm's `Render` in Go, so a change to `frame.gno` must be made in
+  `internal/playground` too (a test checks the strings still match).
 - **Not on a public chain.** Gnoframe has only run in `gno test` and a local
   gnodev.
 - **Windows.** `gno test` and gnodev work on Windows. But on Windows,

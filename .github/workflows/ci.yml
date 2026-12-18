@@ -20,7 +20,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: stable
+          # go.mod's version: the playground -check compares html/template
+          # output byte for byte, so a new Go release must not change it.
+          go-version-file: go.mod
       - name: The Go copy matches the .gno files
         run: go run ./tools/gnosync -check
       - name: The Gno copy of the fixtures is current
@@ -29,6 +31,34 @@ jobs:
       - run: go test ./...
       - name: Conformance (every case must pass)
         run: go run ./cmd/conformance -strict
+      - name: The playground page is current
+        run: go run ./cmd/playground -check
+
+  e2e:
+    name: Playground in a browser
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: e2e/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: e2e/pnpm-lock.yaml
+      - name: Build the page
+        working-directory: .
+        run: go run ./cmd/playground -out docs/playground
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
 
   gno:
     name: Gno tests in the Gno VM
